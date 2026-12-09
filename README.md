@@ -65,3 +65,7 @@ Use the original CSV from the [public problem and data mirror](https://github.co
 ### Source-linked task planning
 
 Generate and audit a structured task plan before numerical execution. See [planning guide](references/planning.md) for commands, field mappings, dependencies and limitations.
+
+### Named-model execution and numerical review
+
+See [execution guide](references/execution.md) for the named LP compiler, independent primal checker and benchmark protocol.

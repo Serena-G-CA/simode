@@ -17,3 +17,5 @@ For a regularly sampled univariate series, freeze the numeric time column, targe
 Start a supplied contest brief with scripts/intake.py. Check each candidate against its source page or block, separate submission instructions from modeling questions, and inspect missing data before filling decisions.docx. Use --docx with scripts/forecast.py for an editable results section.
 
 For explicit task proposals, run `python -m scripts.plan propose` and review every excerpt against the full brief. Fill the plan and run `python -m scripts.plan audit` before execution. See references/planning.md. Readiness never means a solved task.
+
+For named linear programs, translate source constraints into examples/named_lp.json format, then run python -m scripts.engine. Treat failed review as blocked and preserve each revision. See references/execution.md.

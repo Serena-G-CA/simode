@@ -1,0 +1,85 @@
+[
+  {
+    "id": "allocation",
+    "spec": {
+      "variables": [
+        "x",
+        "y"
+      ],
+      "objective": {
+        "x": 3,
+        "y": 2
+      },
+      "sense": "max",
+      "constraints": [
+        {
+          "coefficients": {
+            "x": 1,
+            "y": 1
+          },
+          "relation": "<=",
+          "rhs": 4
+        },
+        {
+          "coefficients": {
+            "x": 1
+          },
+          "relation": "<=",
+          "rhs": 2
+        }
+      ]
+    },
+    "expected": 10
+  },
+  {
+    "id": "equality",
+    "spec": {
+      "variables": [
+        "x"
+      ],
+      "objective": {
+        "x": 1
+      },
+      "sense": "min",
+      "constraints": [
+        {
+          "coefficients": {
+            "x": 1
+          },
+          "relation": "=",
+          "rhs": 3
+        }
+      ]
+    },
+    "expected": 3
+  },
+  {
+    "id": "infeasible",
+    "spec": {
+      "variables": [
+        "x"
+      ],
+      "objective": {
+        "x": 1
+      },
+      "sense": "min",
+      "constraints": [
+        {
+          "coefficients": {
+            "x": 1
+          },
+          "relation": ">=",
+          "rhs": 3
+        },
+        {
+          "coefficients": {
+            "x": 1
+          },
+          "relation": "<=",
+          "rhs": 2
+        }
+      ]
+    },
+    "expected": null
+  }
+]

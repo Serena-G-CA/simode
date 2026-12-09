@@ -1,0 +1,28 @@
+{
+  "variables": [
+    "x",
+    "y"
+  ],
+  "objective": {
+    "x": 3,
+    "y": 2
+  },
+  "sense": "max",
+  "constraints": [
+    {
+      "coefficients": {
+        "x": 1,
+        "y": 1
+      },
+      "relation": "<=",
+      "rhs": 4
+    },
+    {
+      "coefficients": {
+        "x": 1
+      },
+      "relation": "<=",
+      "rhs": 2
+    }
+  ]
+}
