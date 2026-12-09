@@ -117,6 +117,32 @@ def write_pdf(folder, result, rows):
     fig.savefig(folder / "report.pdf")
 
 
+def write_word(folder, result, rows):
+    from docx import Document
+
+    doc = Document()
+    doc.add_heading("One-step forecast evaluation", 0)
+    doc.add_paragraph(f"Target: {result['target_column']}. Initial training: "
+                      f"{result['initial_training']} observations. Validation: "
+                      f"{result['validation']}. Held-out evaluation: {result['test']}.")
+    doc.add_heading("Model selection", 1)
+    doc.add_paragraph(f"Validation selected {result['selected']} by mean absolute error. "
+                      f"Seasonal and autoregressive candidates used lag {result['lag']}.")
+    table = doc.add_table(rows=0, cols=2)
+    table.style = "Table Grid"
+    for name, value in [("Method", "Validation MAE"), *result["validation_mae"].items()]:
+        cells = table.add_row().cells
+        cells[0].text, cells[1].text = name, str(value)
+    doc.add_heading("Held-out results", 1)
+    for label, values in result["test_metrics"].items():
+        doc.add_paragraph(f"{label}: MAE {values['mae']:.4f}, RMSE {values['rmse']:.4f}.")
+    doc.add_paragraph(f"The interval runs from {rows[0]['time']:g} to {rows[-1]['time']:g}. "
+                      "Each forecast uses earlier observations, including earlier test outcomes. "
+                      "Performance at longer horizons requires a separate evaluation.")
+    doc.add_paragraph(f"Input SHA-256: {result['input_sha256']}")
+    doc.save(folder / "report.docx")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("csv", type=Path)
@@ -126,6 +152,7 @@ def main():
     for name in ("lag", "validation", "test"):
         parser.add_argument("--" + name, type=int, required=True)
     parser.add_argument("--pdf", action="store_true", help="Render a forecast figure and metrics as PDF")
+    parser.add_argument("--docx", action="store_true", help="Export an editable evaluation report")
     args = parser.parse_args()
     if args.output.exists():
         parser.error("Choose a new output directory")
@@ -146,6 +173,8 @@ def main():
         write_report(folder, result)
         if args.pdf:
             write_pdf(folder, result, rows)
+        if args.docx:
+            write_word(folder, result, rows)
         folder.rename(args.output)
 
 

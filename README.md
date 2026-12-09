@@ -43,3 +43,21 @@ Run `python scripts/solve.py examples/allocation_stress.json allocation-results.
 For a paired forecast trial, fix the dataset, time origins, lag policy, input access, model budget and human intervention rules before execution. Reveal observations sequentially to each system. Save each prediction before revealing its target. Give a scorer the anonymous files (columns `time,prediction`) and an independent key (`time,actual`). Run `python benchmarks/compare.py key.csv A.csv B.csv`. It rejects duplicate or mismatched origins and scores MAE and RMSE. Input isolation must be enforced during collection. The sunspot replay compares mathematical models within SIMODE. A product comparison requires separately collected competitor outputs.
 
 Modex describes a desktop workflow spanning literature, experiments, PDF/Word delivery and multi-model review on its [official site](https://www.mingheng.xin/). SIMODE's published evidence currently covers the numerical workflows above.
+
+## Start with the competition brief
+
+```sh
+python scripts/intake.py problem.pdf runs/intake --data observations.csv dictionary.xlsx
+```
+
+Pass a PDF with a text layer, DOCX, Markdown or UTF-8 text. The project contains source-located text, input hashes, a table inventory and an editable Word decision sheet. The inventory records row counts and missing cells by column position for each CSV or XLSX sheet (first row as headers). Explicit task markers are suggested for review. Bullets in an appendix or submission checklist can also match. Check the source text before choosing methods. Scanned pages need OCR separately. Add `--docx` to the forecast command to export an editable evaluation with the same held-out metrics as the JSON.
+
+## MCM 2024 C case study
+
+The tennis replay tests a narrow question about sequential prediction. Fit the pooled probability of the server winning the point on earlier rounds. The alternative additionally conditions on whether the current server won the previous point, resetting at each match. Both estimates use add-one smoothing. Hold out both semifinals and the final. Earlier points in each test match supply lagged observations, and training counts remain fixed.
+
+```sh
+python benchmarks/tennis.py Wimbledon_featured_matches.csv --held-out 2023-wimbledon-1601 2023-wimbledon-1602 2023-wimbledon-1701
+```
+
+Use the original CSV from the [public problem and data mirror](https://github.com/FelixYuan-YF/MCM-ICM/tree/main/%23%E5%8E%86%E5%B9%B4O%E5%A5%96%E8%AE%BA%E6%96%87/2024/problem/2024_MCM_Problem_C). The [reference scores and input checksum](benchmarks/tennis-results.json) cover 695 points. The lag feature slightly increases pooled log loss. This test measures next-point predictive value for these two models. Player effects, longer momentum windows and the remaining competition tasks require separate analyses.
