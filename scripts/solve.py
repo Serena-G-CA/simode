@@ -24,6 +24,17 @@ def solve(p):
             for x,(lo,hi) in zip(r.x,bounds):
                 residual=max(residual,0 if lo is None else lo-x,0 if hi is None else x-hi)
             out.update(x=r.x.tolist(),objective=float(c@r.x),max_violation=float(residual),verified=bool(residual<=1e-7))
+        if 'rhs_scenarios' in p:
+            scenarios = p['rhs_scenarios']
+            if not isinstance(scenarios, dict):
+                raise ValueError("rhs_scenarios must map scenario names to replacement bounds")
+            base = {key: value for key, value in p.items() if key != 'rhs_scenarios'}
+            out['scenarios'] = {}
+            for name, rhs in scenarios.items():
+                scenario = solve(dict(base, b_ub=rhs))
+                if out.get('verified') and scenario.get('verified'):
+                    scenario['objective_change'] = scenario['objective'] - out['objective']
+                out['scenarios'][name] = scenario
         return out
     if kind=='ols':
         X=array(p['X']); y=array(p['y']); T=array(p['X_test']); z=array(p['y_test'])

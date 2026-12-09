@@ -11,3 +11,5 @@ description: Solve mathematical modeling problems with auditable data, executabl
 6. Have a separate reviewer inspect assumptions, code and evidence. If no independent model is available, label review as self-review. Resolve each objection with evidence or flag it unresolved.
 7. Write a report with problem, assumptions, notation, derivation, results, limitations and reproducibility instructions. Only cite sources actually retrieved and checked. Do not claim awards or successful TeX compilation without evidence.
 8. Deliver source, data provenance, machine-readable results and report. Keep private datasets and credentials out of Git.
+
+For a regularly sampled univariate series, freeze the numeric time column, target, lag and holdout sizes, then run scripts/forecast.py as documented in README.md. Review predictions.csv and compare the selected model with persistence before writing a forecast claim. For LP capacity assumptions, use the named scenarios in examples/allocation_stress.json and report each infeasible case separately.

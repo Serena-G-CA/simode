@@ -1,0 +1,12 @@
+{
+  "kind": "lp",
+  "sense": "max",
+  "c": [3, 2],
+  "A_ub": [[1, 1], [1, 0]],
+  "b_ub": [4, 2],
+  "rhs_scenarios": {
+    "one_less_total_unit": [3, 2],
+    "one_more_total_unit": [5, 2],
+    "inconsistent_capacity": [-1, 2]
+  }
+}

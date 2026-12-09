@@ -1,0 +1,28 @@
+{
+  "selected": "autoregression",
+  "validation_mae": {
+    "persistence": 18.203636363636363,
+    "seasonal": 17.98909090909091,
+    "autoregression": 11.479125785997367
+  },
+  "test_metrics": {
+    "prediction": {
+      "mae": 14.710852108178603,
+      "rmse": 19.14395635304985
+    },
+    "baseline": {
+      "mae": 25.105454545454542,
+      "rmse": 33.13806380474382
+    }
+  },
+  "initial_training": 199,
+  "validation": 55,
+  "test": 55,
+  "lag": 11,
+  "first_test_time": 1954.0,
+  "last_test_time": 2008.0,
+  "input_sha256": "f67889b1d9002cd5227f0e0ef54e35b419cdd85a31279adef6f73fb41e5c0a9b",
+  "numpy": "2.3.5",
+  "time_column": "YEAR",
+  "target_column": "SUNACTIVITY"
+}
