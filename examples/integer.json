@@ -1,0 +1,24 @@
+{
+  "kind": "milp",
+  "spec": {
+    "variables": [
+      "x"
+    ],
+    "objective": {
+      "x": 1
+    },
+    "sense": "max",
+    "constraints": [
+      {
+        "coefficients": {
+          "x": 1
+        },
+        "relation": "<=",
+        "rhs": 2.5
+      }
+    ]
+  },
+  "integrality": [
+    1
+  ]
+}

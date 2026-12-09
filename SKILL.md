@@ -19,3 +19,5 @@ Start a supplied contest brief with scripts/intake.py. Check each candidate agai
 For explicit task proposals, run `python -m scripts.plan propose` and review every excerpt against the full brief. Fill the plan and run `python -m scripts.plan audit` before execution. See references/planning.md. Readiness never means a solved task.
 
 For named linear programs, translate source constraints into examples/named_lp.json format, then run python -m scripts.engine. Treat failed review as blocked and preserve each revision. See references/execution.md.
+
+Use the bounded API runtime and extended solvers described in references/runtime.md. Obtain consent before transmitting private problem data to external models. Treat model review as advisory.
