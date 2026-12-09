@@ -15,3 +15,5 @@ description: Solve mathematical modeling problems with auditable data, executabl
 For a regularly sampled univariate series, freeze the numeric time column, target, lag and holdout sizes, then run scripts/forecast.py as documented in README.md. Review predictions.csv and compare the selected model with persistence before writing a forecast claim. For LP capacity assumptions, use the named scenarios in examples/allocation_stress.json and report each infeasible case separately.
 
 Start a supplied contest brief with scripts/intake.py. Check each candidate against its source page or block, separate submission instructions from modeling questions, and inspect missing data before filling decisions.docx. Use --docx with scripts/forecast.py for an editable results section.
+
+For explicit task proposals, run `python -m scripts.plan propose` and review every excerpt against the full brief. Fill the plan and run `python -m scripts.plan audit` before execution. See references/planning.md. Readiness never means a solved task.

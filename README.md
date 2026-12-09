@@ -61,3 +61,7 @@ python benchmarks/tennis.py Wimbledon_featured_matches.csv --held-out 2023-wimbl
 ```
 
 Use the original CSV from the [public problem and data mirror](https://github.com/FelixYuan-YF/MCM-ICM/tree/main/%23%E5%8E%86%E5%B9%B4O%E5%A5%96%E8%AE%BA%E6%96%87/2024/problem/2024_MCM_Problem_C). The [reference scores and input checksum](benchmarks/tennis-results.json) cover 695 points. The lag feature slightly increases pooled log loss. This test measures next-point predictive value for these two models. Player effects, longer momentum windows and the remaining competition tasks require separate analyses.
+
+### Source-linked task planning
+
+Generate and audit a structured task plan before numerical execution. See [planning guide](references/planning.md) for commands, field mappings, dependencies and limitations.
