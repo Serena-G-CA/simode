@@ -1,0 +1,13 @@
+---
+name: simode
+description: Solve mathematical modeling problems with auditable data, executable numerical models, independent validation and reproducible reports. Use for modeling competitions, applied mathematics, forecasting, optimization and decision analysis.
+---
+# SIMODE
+1. Read the problem and supplied data. Record each subproblem, units, objective, constraints, missing inputs and applicable competition AI rules. Do not assume permission to automate competition submissions.
+2. Read references/methods.md. Compare a simple baseline with a justified alternative; record assumptions and failure modes before fitting.
+3. Freeze a validation protocol before tuning. Use chronological splits for forecasting and group splits for clustered observations. Never use test data for selection.
+4. Use scripts/solve.py for supported numerical tasks; for other tasks implement a reviewed solver locally. Never execute untrusted code or silently fabricate data.
+5. Verify feasibility, numerical tolerances, sensitivity, baseline comparisons and uncertainty. Record actual outputs, hashes and solver status. Failed checks block claims.
+6. Have a separate reviewer inspect assumptions, code and evidence. If no independent model is available, label review as self-review. Resolve each objection with evidence or flag it unresolved.
+7. Write a report with problem, assumptions, notation, derivation, results, limitations and reproducibility instructions. Only cite sources actually retrieved and checked. Do not claim awards or successful TeX compilation without evidence.
+8. Deliver source, data provenance, machine-readable results and report. Keep private datasets and credentials out of Git.
