@@ -1,7 +1,9 @@
 # SIMODE
 **Mathematical modeling, grounded in computation.**
 
-SIMODE is an independent agent skill for applied mathematics and modeling competitions. It combines a structured modeling workflow with executable solvers and evidence checks. It includes an optional bounded multi-role API runtime for continuous linear programs; it is not a general autonomous desktop application.
+![SIMODE architecture](assets/architecture.svg)
+
+SIMODE is an independent agent skill for applied mathematics and modeling competitions. It combines a structured modeling workflow with executable solvers and evidence checks. It includes an optional bounded multi-role API runtime for eight registered numerical method types; it is not a general autonomous desktop application.
 
 ## Quick start
 Python 3.10+; install NumPy and SciPy with `python -m pip install -r requirements.txt`.
@@ -73,3 +75,5 @@ See [execution guide](references/execution.md) for the named LP compiler, indepe
 ### API runtime and additional solvers
 
 See [runtime guide](references/runtime.md) for model configuration, bounded repair, numerical methods and contest intake replay.
+
+The runtime now routes typed proposals to LP, MILP, quadratic optimization, beta-binomial inference, Monte Carlo pi estimation, linear ODE, OLS and TOPSIS. Forecasting remains a separate runner. Numerical checks are method-specific, not guarantees of scientific validity.
