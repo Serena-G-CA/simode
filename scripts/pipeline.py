@@ -122,42 +122,23 @@ def run(plan_path, output, resume=False):
         else:
             try:
                 kind = t["kind"]
-                if kind == "regression":
-                    source = source_path(plan_path,t["csv"])
-                    before = digest(source)
-                    if before!=inputs[key]: raise ValueError("Input changed since preflight")
-                    X,y = read_csv(source,t["target"],t["features"])
-                    if digest(source) != before:
-                        raise ValueError("Input changed during read")
-                    result = evaluate(X,y,t.get("mode","chronological"),t.get("seed",42))
-                    result.update(input_sha256=before,features=t["features"],target=t["target"])
-                elif kind == "model_search":
-                    source = source_path(plan_path,t["csv"])
-                    before = digest(source)
-                    if before!=inputs[key]: raise ValueError("Input changed since preflight")
-                    X,y = read_csv(source,t["target"],t["features"])
-                    if digest(source) != before:
-                        raise ValueError("Input changed during read")
-                    result = search(X,y,t["train"],t["validation"],t.get("seed",42))
-                    result.update(input_sha256=before,target=t["target"],features=t["features"])
-                elif kind == "adaptive_search":
-                    source=source_path(plan_path,t["csv"])
-                    before=digest(source)
-                    if before!=inputs[key]: raise ValueError("Input changed since preflight")
-                    X,y=read_csv(source,t["target"],t["features"])
-                    if digest(source)!=before:
-                        raise ValueError("Input changed during read")
-                    result=adaptive_search(X,y,t["train"],t["validation"],t["calibration"],t.get("mode","chronological"),t.get("seed",42),t.get("coverage",.9))
-                    result.update(input_sha256=before,target=t["target"],features=t["features"])
-                elif kind in ("experiment", "experiment_tree"):
+                if kind in ("regression","model_search","adaptive_search","experiment","experiment_tree"):
                     source=source_path(plan_path,t["csv"])
                     before=digest(source)
                     if before!=inputs[key]: raise ValueError("Input changed since preflight")
                     X,y=read_csv(source,t["target"],t["features"])
                     if digest(source)!=before: raise ValueError("Input changed during read")
-                    runner=tree_search if kind=="experiment_tree" else experiment
-                    result=runner(X,y,t["train"],t["validation"],t["calibration"],t.get("budget",48 if kind=="experiment_tree" else 8),t.get("coverage",.9))
-                    result.update(input_sha256=before,target=t["target"],features=t["features"])
+                    mode,seed=t.get("mode","chronological"),t.get("seed",42)
+                    if kind=="regression":
+                        result=evaluate(X,y,mode,seed)
+                    elif kind=="model_search":
+                        result=search(X,y,t["train"],t["validation"],seed)
+                    elif kind=="adaptive_search":
+                        result=adaptive_search(X,y,t["train"],t["validation"],t["calibration"],mode,seed,t.get("coverage",.9))
+                    else:
+                        runner=tree_search if kind=="experiment_tree" else experiment
+                        result=runner(X,y,t["train"],t["validation"],t["calibration"],t.get("budget",48 if kind=="experiment_tree" else 8),t.get("coverage",.9))
+                    result.update(input_sha256=before,features=t["features"],target=t["target"])
                 elif kind == "forecast_search":
                     source=source_path(plan_path,t["csv"])
                     raw_series=source.read_bytes()

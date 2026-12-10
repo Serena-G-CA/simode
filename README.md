@@ -172,7 +172,7 @@ The default compositional search now seeds a linear path and balances expansion 
 
 ## Generated-code experiments
 
-The optional [Docker code loop](references/code_execution.md) allows a configured builder to propose and repair regression source, with a fixed attempt budget, host-side validation scoring and one frozen test evaluation. Execution requires a trusted local Docker image; no host-code fallback or external model performance claim. Use the typed solvers for routine modeling.
+The optional [Docker code loop](references/code_execution.md) shares one proposal, scoring and frozen-selection implementation for regression and [scientific experiments](references/scientific_execution.md): SOC dynamics, constrained allocation, stochastic simulation and conditional elimination statistics. A trusted local Docker image is required; no host-code fallback. The 2026 A/B scenarios use illustrative parameters, and C requires official data. No full-contest or external agent performance claim.
 
 ### Season-held-out elimination prediction (2026 C)
 
