@@ -4,7 +4,6 @@ Only training and validation data are available during proposal and selection.
 Chronological intervals are descriptive, not distribution-free guarantees.
 """
 import argparse
-import hashlib
 import json
 import math
 from pathlib import Path
@@ -221,7 +220,7 @@ def search(X,y,train,validation,calibration,budget=48,coverage=.9,proposer=None,
                 scope="Bounded compositional regression; chronological residual intervals are descriptive. No open-ended code execution or scientific validity guarantee.")
 
 def main():
-    from scripts.data_engine import read_csv
+    from scripts.data_engine import read_checked
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("csv",type=Path); p.add_argument("output",type=Path)
     p.add_argument("--target",required=True); p.add_argument("--features",nargs="+",required=True)
@@ -229,15 +228,13 @@ def main():
     p.add_argument("--budget",type=int,default=48); p.add_argument("--agent",action="store_true")
     p.add_argument("--policy",choices=POLICIES,default="balanced_v2")
     a=p.parse_args()
-    raw=a.csv.read_bytes()
-    X,y=read_csv(a.csv,a.target,a.features)
-    if a.csv.read_bytes()!=raw: raise ValueError("Input changed during read")
+    X,y,before=read_checked(a.csv,a.target,a.features)
     client=None
     if a.agent:
         from scripts.runtime import Client
         client=Client("builder")
     result=search(X,y,a.train,a.validation,a.calibration,a.budget,proposer=client,policy=a.policy)
-    result.update(input_sha256=hashlib.sha256(raw).hexdigest(),target=a.target,features=a.features)
+    result.update(input_sha256=before,target=a.target,features=a.features)
     with a.output.open("x",encoding="utf-8") as f: json.dump(result,f,indent=2,allow_nan=False)
 
 if __name__=="__main__": main()

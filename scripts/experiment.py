@@ -1,12 +1,11 @@
 """Budgeted experiment loop: typed candidate proposals, validation feedback, sealed test."""
 import argparse
-import hashlib
 import json
 import math
 from pathlib import Path
 import numpy as np
 from scripts.adaptive import _predict
-from scripts.data_engine import read_csv
+from scripts.data_engine import read_checked
 
 GRID = (
     ("linear", 0), ("linear", .01), ("linear", 1), ("linear", 100),
@@ -101,15 +100,13 @@ def main():
     parser.add_argument("--budget",type=int,default=8)
     parser.add_argument("--agent",action="store_true",help="Opt in to sending validation summaries to configured builder")
     a=parser.parse_args()
-    raw=a.csv.read_bytes()
-    X,y=read_csv(a.csv,a.target,a.features)
-    if a.csv.read_bytes()!=raw: raise ValueError("Input changed")
+    X,y,before=read_checked(a.csv,a.target,a.features)
     client=None
     if a.agent:
         from scripts.runtime import Client
         client=Client("builder")
     r=experiment(X,y,a.train,a.validation,a.calibration,a.budget,proposer=client)
-    r.update(input_sha256=hashlib.sha256(raw).hexdigest(),target=a.target,features=a.features)
+    r.update(input_sha256=before,target=a.target,features=a.features)
     with a.output.open("x",encoding="utf-8") as f: json.dump(r,f,indent=2,allow_nan=False)
 if __name__=="__main__":
     main()

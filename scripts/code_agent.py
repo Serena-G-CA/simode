@@ -9,7 +9,7 @@ import json
 from pathlib import Path
 import numpy as np
 from scripts.sandbox import DockerRunner,ExecutionError,MAX_CODE
-from scripts.data_engine import read_csv
+from scripts.data_engine import read_checked
 from scripts.modeling_library import retrieve
 
 INSTRUCTION=("Return JSON with code (Python source defining predict(train_x, train_y, query_x)) "
@@ -128,11 +128,9 @@ def main():
     a=p.parse_args()
     if not a.allow_external_model: p.error("Explicit external-model opt-in required")
     runner=DockerRunner(a.image)
-    raw=a.csv.read_bytes()
-    X,y=read_csv(a.csv,a.target,a.features)
-    if a.csv.read_bytes()!=raw: raise ValueError("Input changed during read")
+    X,y,before=read_checked(a.csv,a.target,a.features)
     result=run(X,y,a.train,a.validation,a.budget,Client("builder"),runner,a.output)
-    write(a.output/"input.json",dict(sha256=digest(raw),target=a.target,features=a.features))
+    write(a.output/"input.json",dict(sha256=before,target=a.target,features=a.features))
     print(json.dumps(result,indent=2,allow_nan=False))
     return 0 if result["status"]=="evaluated" else 1
 

@@ -31,6 +31,16 @@ def read_csv(path, target, features):
         raise ValueError("Missing target values")
     return X, y
 
+def read_checked(path, target, features, expected=None):
+    before = hashlib.sha256(path.read_bytes()).hexdigest()
+    if expected is not None and before != expected:
+        raise ValueError("Input changed since preflight")
+    X, y = read_csv(path, target, features)
+    if hashlib.sha256(path.read_bytes()).hexdigest() != before:
+        raise ValueError("Input changed during read")
+    return X, y, before
+
+
 def fit(X, y, penalty):
     if np.isnan(X).all(axis=0).any():
         raise ValueError("Predictor entirely missing in training")
@@ -105,10 +115,7 @@ def main():
     ap.add_argument("--mode",choices=["chronological","iid"],default="chronological")
     ap.add_argument("--seed",type=int,default=42)
     a=ap.parse_args()
-    before=hashlib.sha256(a.csv.read_bytes()).hexdigest()
-    X,y=read_csv(a.csv,a.target,a.features)
-    if hashlib.sha256(a.csv.read_bytes()).hexdigest()!=before:
-        raise ValueError("Input changed during read")
+    X,y,before=read_checked(a.csv,a.target,a.features)
     r=evaluate(X,y,a.mode,a.seed)
     r.update(input_sha256=before,target=a.target,features=a.features)
     a.output.mkdir(parents=True,exist_ok=False)

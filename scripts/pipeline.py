@@ -13,7 +13,7 @@ from benchmarks.fan_share_replay import evaluate as fan_dataset
 from scripts.battery import analyze as battery_analyze
 from numpy.linalg import LinAlgError
 from pathlib import Path
-from scripts.data_engine import read_csv, evaluate
+from scripts.data_engine import read_checked, evaluate
 from scripts.scenario import analyze
 from scripts.router import dispatch
 from scripts.model_search import search
@@ -124,10 +124,8 @@ def run(plan_path, output, resume=False):
                 kind = t["kind"]
                 if kind in ("regression","model_search","adaptive_search","experiment","experiment_tree"):
                     source=source_path(plan_path,t["csv"])
-                    before=digest(source)
-                    if before!=inputs[key]: raise ValueError("Input changed since preflight")
-                    X,y=read_csv(source,t["target"],t["features"])
-                    if digest(source)!=before: raise ValueError("Input changed during read")
+                    if inputs[key] is None: raise ValueError("Input missing at preflight")
+                    X,y,before=read_checked(source,t["target"],t["features"],inputs[key])
                     mode,seed=t.get("mode","chronological"),t.get("seed",42)
                     if kind=="regression":
                         result=evaluate(X,y,mode,seed)

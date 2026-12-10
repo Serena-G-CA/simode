@@ -1,11 +1,9 @@
 """Compile an evidence-linked contest manuscript draft; unresolved questions stay visible."""
 import argparse
 import json
-import shutil
-import subprocess
 from pathlib import Path
 from scripts.pipeline import audit
-from scripts.paper import tex
+from scripts.paper import tex, compile_latex
 from scripts.figures import prediction_figure
 
 def build(run, outline, output, compile_pdf=False):
@@ -65,16 +63,8 @@ def build(run, outline, output, compile_pdf=False):
     (output/"manuscript.tex").write_text("\n".join(lines),encoding="utf-8")
     status=dict(status="draft" if not blocked and manifest["status"]=="executed" else "incomplete",unresolved=blocked,compiled=False)
     if compile_pdf:
-        engine=shutil.which("pdflatex")
-        status["pdf_status"]="compiler_unavailable"
-        if engine:
-            try:
-                proc=subprocess.run([engine,"-no-shell-escape","-interaction=nonstopmode","-halt-on-error","manuscript.tex"],cwd=output,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=60)
-                (output/"compile.log").write_bytes(proc.stdout)
-                status["compiled"]=proc.returncode==0 and (output/"manuscript.pdf").is_file()
-                status["pdf_status"]="compiled" if status["compiled"] else "failed"
-            except subprocess.TimeoutExpired:
-                status["pdf_status"]="timeout"
+        status["pdf_status"]=compile_latex(output,"manuscript")
+        status["compiled"]=status["pdf_status"]=="compiled"
     (output/"delivery.json").write_text(json.dumps(status,indent=2))
     return status
 

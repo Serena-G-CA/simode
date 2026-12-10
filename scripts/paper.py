@@ -11,6 +11,21 @@ def tex(s):
              "_":r"\_", "{":r"\{", "}":r"\}", "~":r"\textasciitilde{}", "^":r"\textasciicircum{}"}
     return "".join(escapes.get(c,c) for c in str(s))
 
+def compile_latex(destination, stem):
+    """Run one bounded TeX build and return its actual delivery status."""
+    engine = shutil.which("pdflatex")
+    if not engine:
+        return "compiler_unavailable"
+    try:
+        proc = subprocess.run([engine, "-no-shell-escape", "-interaction=nonstopmode",
+                               "-halt-on-error", stem+".tex"], cwd=destination,
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=60)
+        (destination/"compile.log").write_bytes(proc.stdout)
+        return "compiled" if proc.returncode == 0 and (destination/(stem+".pdf")).is_file() else "failed"
+    except subprocess.TimeoutExpired:
+        return "timeout"
+
+
 def report(run_dir, destination, compile_pdf=False):
     run_dir,destination=Path(run_dir),Path(destination)
     m=audit(run_dir)
@@ -48,17 +63,7 @@ def report(run_dir, destination, compile_pdf=False):
     (destination/"report.tex").write_text("\n".join(lines)+"\n",encoding="utf-8")
     status={"latex_source":"report.tex","pdf_status":"not_requested","run_status":m["status"]}
     if compile_pdf:
-        engine=shutil.which("pdflatex")
-        if not engine:
-            status["pdf_status"]="compiler_unavailable"
-        else:
-            try:
-                proc=subprocess.run([engine,"-no-shell-escape","-interaction=nonstopmode","-halt-on-error","report.tex"],
-                                    cwd=destination,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=60)
-                (destination/"compile.log").write_bytes(proc.stdout)
-                status["pdf_status"]="compiled" if proc.returncode==0 and (destination/"report.pdf").is_file() else "failed"
-            except subprocess.TimeoutExpired:
-                status["pdf_status"]="timeout"
+        status["pdf_status"]=compile_latex(destination,"report")
     (destination/"delivery.json").write_text(json.dumps(status,indent=2))
     return status
 
