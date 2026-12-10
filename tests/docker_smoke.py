@@ -17,6 +17,20 @@ class DockerSmoke(unittest.TestCase):
             result=run(X,3*X[:,0],15,5,2,lambda *a:next(proposals),runner,Path(tmp)/"run")
             self.assertEqual(result["test_mae"],0)
             self.assertEqual(result["attempts"][0]["status"],"failed")
+    def test_scientific_execution(self):
+        from scripts.scientific_agent import run as science, contest_cases
+        runner=DockerRunner("python:3.12-slim")
+        val,test=contest_cases("optimization")
+        source="""def solve(p):
+    a,b=p['capacities']; m=p['mass']; d=p['deadline']
+    e=min(m,a*d) if p['costs'][0]<p['costs'][1] else max(0,m-b*d)
+    return [e,m-e]
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            r=science("optimization",val,test,1,lambda *a:{"code":source},runner,Path(tmp)/"run")
+            self.assertEqual(r["status"],"evaluated")
+            self.assertAlmostEqual(r["test_loss"],0)
+
     def test_readonly_and_network(self):
         runner=DockerRunner("python:3.12-slim")
         code="""import os,socket

@@ -58,19 +58,34 @@ def run(X,y,train,validation,budget,proposer,runner,output):
         width=X.shape[1],image_id=getattr(runner,"image_id",None),
         selection="minimum validation MAE; ties favor earlier attempt",
         method_cards=retrieve("numeric regression prediction nonlinear interactions")))
-    nodes=[]; seen=set(); candidates={}
     baseline=loss(np.full(validation,y[:train].mean()),y[train:cut])
+    context=dict(width=X.shape[1],training_rows=train,validation_rows=validation,
+                 baseline_validation_mae=baseline)
+    def validate(source):
+        return loss(checked(runner,source,X[:train],y[:train],X[train:cut]),y[train:cut])
+    def test(source):
+        p=checked(runner,source,X[:cut],y[:cut],X[cut:])
+        return dict(test_mae=loss(p,y[cut:]),baseline_mae=loss(np.full(len(p),y[:cut].mean()),y[cut:]),predictions=p.tolist())
+    return search_code(INSTRUCTION,context,budget,proposer,validate,test,output,
+                       "validation_mae","Regression component; generated code is untrusted, review required. No full contest or external agent claim.")
+
+def search_code(instruction,context,budget,proposer,validate,test,output,metric,scope):
+    """One budgeted proposal/selection loop for every generated-code domain.
+
+    Only validation diagnostics go back to the proposer. Test runs once.
+    The caller supplies trusted scoring callbacks, never candidate metrics.
+    """
+    if type(budget) is not int or not 1<=budget<=12:
+        raise ValueError("Invalid attempt budget")
+    nodes=[]; seen=set(); candidates={}
     for i in range(1,budget+1):
         record={"attempt":i}
         try:
-            # JSON roundtrip ensures callers cannot mutate prior records.
-            payload=dict(width=X.shape[1],training_rows=train,validation_rows=validation,
-                         baseline_validation_mae=baseline,history=json.loads(json.dumps(nodes)),
-                         sources=[dict(attempt=k,code=v) for k,v in candidates.items()])
-            proposal=proposer(INSTRUCTION,payload)
+            payload=json.loads(json.dumps(dict(context,history=nodes,
+                sources=[dict(attempt=k,code=v) for k,v in candidates.items()])))
+            proposal=proposer(instruction,payload)
             if not isinstance(proposal,dict): raise ValueError("Invalid proposal")
-            source=proposal.get("code")
-            rationale=proposal.get("rationale","")
+            source=proposal.get("code"); rationale=proposal.get("rationale","")
             if not isinstance(source,str) or not source.strip() or len(source)>MAX_CODE or not isinstance(rationale,str) or len(rationale)>2000:
                 raise ValueError("Invalid source or rationale")
             sha=digest(source.encode())
@@ -78,10 +93,10 @@ def run(X,y,train,validation,budget,proposer,runner,output):
             if sha in seen: raise ValueError("Duplicate source")
             seen.add(sha); candidates[i]=source
             (output/f"{i:02d}.py").write_text(source,encoding="utf-8")
-            p=checked(runner,source,X[:train],y[:train],X[train:cut])
-            record.update(status="evaluated",validation_mae=loss(p,y[train:cut]))
+            value=float(validate(source))
+            if not np.isfinite(value): raise ExecutionError("nonfinite_loss")
+            record.update(status="evaluated",**{metric:value})
         except ExecutionError as exc:
-            # Only fixed error codes are returned to proposers.
             if str(exc)=="container_cleanup_unconfirmed": raise
             record.update(status="failed",reason=str(exc))
         except (ValueError,TypeError,KeyError,OSError,ArithmeticError) as exc:
@@ -89,23 +104,16 @@ def run(X,y,train,validation,budget,proposer,runner,output):
         nodes.append(record)
         write(output/f"{i:02d}.json",record)
     valid=[n for n in nodes if n["status"]=="evaluated"]
-    if not valid:
-        result=dict(status="blocked",attempts=nodes,attempt_budget=budget)
-    else:
-        winner=min(valid,key=lambda n:(n["validation_mae"],n["attempt"]))
-        source=candidates[winner["attempt"]]
+    result=dict(status="blocked",attempts=nodes,attempt_budget=budget,scope=scope)
+    if valid:
+        winner=min(valid,key=lambda n:(n[metric],n["attempt"]))
         write(output/"selection.json",winner)
-        # Exactly one frozen source reaches test features; no repair after test.
+        result.update(selected=winner["attempt"],source_sha256=winner["source_sha256"],**{metric:winner[metric]})
         try:
-            p=checked(runner,source,X[:cut],y[:cut],X[cut:])
-            result=dict(status="evaluated",selected=winner["attempt"],source_sha256=winner["source_sha256"],
-                        validation_mae=winner["validation_mae"],test_mae=loss(p,y[cut:]),
-                        baseline_mae=loss(np.full(len(p),y[:cut].mean()),y[cut:]),
-                        predictions=p.tolist(),attempts=nodes,attempt_budget=budget)
-        except (ExecutionError,ArithmeticError) as exc:
+            result.update(test(candidates[winner["attempt"]]),status="evaluated")
+        except (ExecutionError,ValueError,TypeError,KeyError,ArithmeticError) as exc:
             if str(exc)=="container_cleanup_unconfirmed": raise
-            result=dict(status="blocked",selected=winner["attempt"],reason=str(exc),attempts=nodes,attempt_budget=budget)
-    result["scope"]="Regression component; generated code is untrusted, review required. No full contest or external agent claim."
+            result.update(status="blocked",reason=str(exc) if isinstance(exc,ExecutionError) else type(exc).__name__)
     write(output/"summary.json",result)
     return result
 

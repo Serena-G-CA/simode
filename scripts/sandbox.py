@@ -1,4 +1,4 @@
-"""Opt-in Docker execution for generated regression code.
+"""Opt-in Docker execution for generated scientific code.
 
 Requires a trusted local image and Docker daemon. Never falls back to host
 execution. Docker is defense in depth, not an absolute security boundary.
@@ -20,8 +20,11 @@ WRAPPER="""import json,sys
 payload=json.load(sys.stdin)
 scope={}
 exec(compile(payload["code"],"<candidate>","exec"),scope)
-result=scope["predict"](payload["train_x"],payload["train_y"],payload["query_x"])
-print(json.dumps(list(result),allow_nan=False))
+if "problem" in payload:
+    result=scope["solve"](payload["problem"])
+else:
+    result=list(scope["predict"](payload["train_x"],payload["train_y"],payload["query_x"]))
+print(json.dumps(result,allow_nan=False))
 """
 
 class ExecutionError(RuntimeError):
@@ -56,10 +59,16 @@ class DockerRunner:
                 "--workdir=/tmp","--entrypoint=python",self.image_id,"-I","-B","-c",WRAPPER]
 
     def __call__(self,code,train_x,train_y,query_x):
+        return self.execute(code, dict(train_x=train_x,train_y=train_y,query_x=query_x))
+
+    def solve(self,code,problem):
+        return self.execute(code, dict(problem=problem))
+
+    def execute(self,code,inputs):
         if not isinstance(code,str) or not code.strip() or len(code)>MAX_CODE:
             raise ExecutionError("invalid_source")
         try:
-            payload=json.dumps(dict(code=code,train_x=train_x,train_y=train_y,query_x=query_x),
+            payload=json.dumps(dict(code=code,**inputs),
                                allow_nan=False).encode()
         except (ValueError,TypeError) as exc:
             raise ExecutionError("invalid_input") from exc
