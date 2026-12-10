@@ -159,3 +159,11 @@ python -m scripts.modeling_library "nonlinear regression with interactions"
 ```
 
 The `experiment_tree` pipeline task explores typed feature compositions with validation-guided branching, bounded evaluation budgets and separate calibration/test splits. It supports optional external proposals without arbitrary code execution. A separate CSV scorer checks exact prediction IDs and frozen answer-key hashes for controlled comparisons. See [the guide](references/compositional.md). External agent benchmark results are not yet available.
+
+Replay a fixed real-data component comparison (tree, persistence, ridge) on the bundled public-domain sunspot series:
+
+```bash
+python -m benchmarks.tree_sunspots
+```
+
+The independent scorer evaluates 55 rolling one-step forecasts (1954–2008). No test outcomes guide model selection. This is not an external agent leaderboard.

@@ -25,14 +25,16 @@ class TreeTests(unittest.TestCase):
     def test_proposal_rejection_and_mutation(self):
         proposals=iter([{"parent":0,"terms":[["exec",0]]},
                         {"parent":0,"terms":[["linear",0]]},
-                        {"parent":1,"terms":[["linear",0],["square",1]]}])
+                        {"parent":1,"terms":[["linear",0],["square",1]]},
+                        {"parent":2,"terms":[["linear",0],["square",1],["linear",1]]}])
         def propose(instruction,payload):
             self.assertNotIn("actual",payload)
             self.assertNotIn("test_mae",payload)
             return next(proposals)
-        r=search(self.X,self.y,70,30,30,budget=3,proposer=propose)
+        r=search(self.X,self.y,70,30,30,budget=4,proposer=propose)
         self.assertEqual(r["attempts"][0]["status"],"rejected")
         self.assertEqual(r["nodes"][2]["parent"],1)
+        self.assertEqual(r["nodes"][3]["parent"],2)
         self.assertLess(r["test_mae"],.02)
     def test_invalid(self):
         for terms in [[["product",0,0]],[["linear",True]],[["linear",8]],[["square",0],["square",0]]]:
