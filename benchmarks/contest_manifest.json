@@ -16,7 +16,7 @@
       "title": "Creating a Moon Colony Using a Space Elevator System",
       "brief": "2026/B.pdf",
       "data": [],
-      "status": "catalog_only",
+      "status": "illustrative_logistics_component",
       "source_url": "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_MCM_Problem_B.pdf",
       "data_urls": []
     },
@@ -31,6 +31,10 @@
       "source_url": "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_MCM_Problem_C.pdf",
       "data_urls": [
         "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_MCM_Problem_C_Data.csv"
+      ],
+      "components": [
+        "judge-only baseline",
+        "percentage-rule partial identification (single elimination)"
       ]
     },
     {

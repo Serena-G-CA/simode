@@ -29,3 +29,5 @@ For bounded numeric model selection use pipeline kind `model_search` with explic
 Use pipeline kind `forecast_search` for explicit numeric time and target columns, chronological training and validation sizes, and fixed horizons/lags. Report each horizon separately; rolling predictions assume preceding outcomes are available. Do not tune on the test results. Manuscript prediction figures are generated from audited artifacts.
 
 For iterative tabular experiments use `scripts.experiment` or pipeline kind `experiment`. Freeze budget and chronological splits before evaluation. Optional `--agent` sends only validation summaries and candidate choices to the configured builder; obtain consent first. Test outcomes never guide proposals. See references/experiment.md.
+
+For nonlinear objectives and constraints, use the typed polynomial specification in references/modeling_extensions.md; never evaluate model-generated Python. Use exact rational identity checks and bounded counterexample searches to distinguish proofs, refutations and inconclusive checks. The lunar and fan-vote components are partial MCM 2026 models, not full contest submissions.

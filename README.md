@@ -126,3 +126,16 @@ Run budgeted candidate experiments with validation feedback, rejected-proposal l
 ### Restartable runs and MCM A component
 
 `python -m scripts.pipeline run PLAN OUTPUT --resume` reuses checksum-verified completed tasks, provided plan and input hashes match. Runs are single-writer; do not resume concurrently. Inputs must be within the plan directory. The [2026 A example plan](examples/mcm2026_a_plan.json) adds piecewise load, capacity health, efficiency and sensitivity, with an evidence-linked manuscript. Assumed parameters are not empirical measurements.
+
+### Structured nonlinear models and scientific checks
+
+```bash
+python -m scripts.pipeline run examples/modeling_expansion.json runs/expansion
+python -m scripts.pipeline audit runs/expansion
+```
+
+The pipeline now accepts bounded polynomial objectives and constraints, exact rational polynomial identity checks, and finite-grid counterexample search. The latter explicitly returns inconclusive if no witness is found. Multistart nonlinear optimization checks residuals but does not prove global optimality.
+
+The 2026 B component compares continuous-flow elevator, rocket and hybrid scenarios, disruptions, water and emissions. Input costs, effective throughput and emissions are assumptions. The 2026 C component calculates LP identification bounds for fan shares in single-elimination percentage-rule weeks. It does not recover actual votes. The bundled score example is illustrative, not a full official-data evaluation. Studio can run and inspect these built-in examples.
+
+See [modeling extensions](references/modeling_extensions.md) for the schema and limitations.

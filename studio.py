@@ -9,7 +9,7 @@ from scripts.model_search import search
 st.set_page_config(page_title="SIMODE Studio",layout="wide")
 st.title("SIMODE Studio")
 st.caption("Local modeling workspace · validation before test · no external model calls")
-mode=st.sidebar.radio("Workspace",["Model search","Inspect manifest"])
+mode=st.sidebar.radio("Workspace",["Model search","Inspect manifest","Modeling examples"])
 if mode=="Model search":
     f=st.file_uploader("Numeric CSV",type=["csv"])
     if f:
@@ -40,10 +40,27 @@ if mode=="Model search":
                 st.dataframe(result["validation"]); st.line_chart({"Observed":result["actual"],"Selected model":result["predictions"],"Mean baseline":result["baseline_predictions"]})
                 st.download_button("Export results",json.dumps(result,indent=2),"results.json","application/json")
         except (ValueError,TypeError,KeyError,UnicodeError) as exc: st.error(str(exc))
-else:
+elif mode=="Inspect manifest":
     f=st.file_uploader("Run manifest",type=["json"])
     if f:
         try:
             m=json.loads(f.getvalue()); st.warning("Manifest preview only; use pipeline audit to verify artifact checksums.")
             st.write(m["status"]); st.dataframe([dict(task=k,**v) for k,v in m["tasks"].items()])
         except (ValueError,TypeError,KeyError) as exc: st.error(str(exc))
+
+else:
+    from pathlib import Path
+    import tempfile
+    from scripts.pipeline import run, audit
+    plan=Path(__file__).resolve().parent/"examples"/"modeling_expansion.json"
+    st.caption("Built-in nonlinear, reasoning and contest components; assumptions are illustrative.")
+    if st.button("Run audited example"):
+        with tempfile.TemporaryDirectory() as root:
+            out=Path(root)/"run"
+            run(plan,out)
+            m=audit(out)
+            st.session_state["example_results"]={k:json.loads((out/v["file"]).read_text()) for k,v in m["tasks"].items()}
+    if "example_results" in st.session_state:
+        for key,value in st.session_state["example_results"].items():
+            with st.expander(key,expanded=True): st.json(value)
+        st.download_button("Export example results",json.dumps(st.session_state["example_results"],indent=2),"modeling-results.json","application/json")

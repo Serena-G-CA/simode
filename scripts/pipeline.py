@@ -5,6 +5,10 @@ import json
 import re
 import os
 import tempfile
+from scripts.nonlinear import solve as nonlinear_solve
+from scripts.reasoning import check as reasoning_check
+from scripts.lunar import analyze as lunar_analyze
+from scripts.fan_votes import infer as fan_infer
 from scripts.battery import analyze as battery_analyze
 from numpy.linalg import LinAlgError
 from pathlib import Path
@@ -162,6 +166,14 @@ def run(plan_path, output, resume=False):
                     result = certify(t["spec"])
                     if not result["certified"]:
                         raise ValueError("LP optimality certificate failed")
+                elif kind == "nonlinear":
+                    result=nonlinear_solve(t["spec"])
+                elif kind == "reasoning":
+                    result=reasoning_check(t["spec"])
+                elif kind == "lunar":
+                    result=lunar_analyze(**t["spec"])
+                elif kind == "fan_votes":
+                    result=fan_infer(**t["spec"])
                 elif kind == "battery":
                     result=battery_analyze(**t["spec"])
                 elif kind == "decision":

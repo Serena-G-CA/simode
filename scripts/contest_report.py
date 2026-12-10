@@ -38,7 +38,7 @@ def build(run, outline, output, compile_pdf=False):
                 lines.extend([r"\begin{center}",r"\includegraphics[width=.9\linewidth]{"+filename+"}",r"\end{center}"])
             for horizon, metrics in v.get("horizons",{}).items():
                 lines.append(tex("Horizon "+horizon+": MAE "+format(metrics["test_mae"],".6g")+", baseline "+format(metrics["baseline_mae"],".6g"))+r"\par")
-            for name in ("selected","parameter","attempt_budget","evaluated_candidates","proposal_source","test","baseline_test","scores","first_place_share","test_mae","baseline_mae","paired_delta_interval","nominal_coverage","observed_coverage","interval_radius","scope","time_to_empty_hours","remaining_soc","energy_used_wh","sensitivity","objective","duality_gap","certified","result","review"):
+            for name in ("variables","max_violation","verdict","checked_points","witness","difference","nominal","disrupted","fan_share","identification_bounds","percentage_bottom","rank_bottom","selected","parameter","attempt_budget","evaluated_candidates","proposal_source","test","baseline_test","scores","first_place_share","test_mae","baseline_mae","paired_delta_interval","nominal_coverage","observed_coverage","interval_radius","scope","time_to_empty_hours","remaining_soc","energy_used_wh","sensitivity","objective","duality_gap","certified","result","review"):
                 if name in v: lines.append(tex(name+": "+json.dumps(v[name],ensure_ascii=True)[:1200])+r"\par")
         else: lines.append("UNRESOLVED: "+tex(record.get("reason","Blocked")))
         lines.append("SHA-256: "+tex(meta["sha256"])+r"\par")

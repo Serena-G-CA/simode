@@ -1,0 +1,123 @@
+{
+  "tasks": [
+    {
+      "id": "nonlinear",
+      "kind": "nonlinear",
+      "spec": {
+        "bounds": {
+          "x": [
+            0,
+            3
+          ],
+          "y": [
+            0,
+            3
+          ]
+        },
+        "objective": [
+          {
+            "coefficient": 1,
+            "powers": {
+              "x": 2
+            }
+          },
+          {
+            "coefficient": 1,
+            "powers": {
+              "y": 2
+            }
+          }
+        ],
+        "constraints": [
+          {
+            "terms": [
+              {
+                "coefficient": 1,
+                "powers": {
+                  "x": 1
+                }
+              },
+              {
+                "coefficient": 1,
+                "powers": {
+                  "y": 1
+                }
+              }
+            ],
+            "relation": ">=",
+            "rhs": 2
+          }
+        ]
+      }
+    },
+    {
+      "id": "identity",
+      "kind": "reasoning",
+      "spec": {
+        "variables": [
+          "x"
+        ],
+        "left": [
+          {
+            "coefficient": "1/3",
+            "powers": {
+              "x": 2
+            }
+          },
+          {
+            "coefficient": "2/3",
+            "powers": {
+              "x": 2
+            }
+          }
+        ],
+        "right": [
+          {
+            "coefficient": 1,
+            "powers": {
+              "x": 2
+            }
+          }
+        ],
+        "grid": {
+          "x": [
+            0,
+            1
+          ]
+        }
+      }
+    },
+    {
+      "id": "lunar",
+      "kind": "lunar",
+      "spec": {
+        "mass_tonnes": 100000000,
+        "population": 100000,
+        "elevator_capacity": 537000,
+        "rocket_launches_per_year": 2000,
+        "rocket_payload": 125,
+        "elevator_cost_per_tonne": 20000,
+        "rocket_cost_per_tonne": 100000,
+        "elevator_emissions_per_tonne": 1,
+        "rocket_emissions_per_tonne": 10,
+        "water_liters_per_person_day": 50,
+        "recovery_fraction": 0.9,
+        "elevator_availability": 0.85,
+        "rocket_success": 0.95
+      }
+    },
+    {
+      "id": "votes",
+      "kind": "fan_votes",
+      "spec": {
+        "scores": [
+          29,
+          28,
+          30,
+          30
+        ],
+        "eliminated": 0
+      }
+    }
+  ]
+}
