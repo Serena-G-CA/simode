@@ -74,6 +74,8 @@ def resolve(value, inputs, results, depth=0):
 
 
 def validate_problem(problem):
+    if not isinstance(problem, dict) or set(problem) != {"brief", "requirements", "inputs"}:
+        raise ValueError("Public problem must contain only brief, requirements and inputs")
     brief, requirements, inputs = problem["brief"], problem["requirements"], problem["inputs"]
     if not isinstance(brief, str) or not 1 <= len(brief) <= 100000:
         raise ValueError("Expected bounded problem brief")
@@ -124,19 +126,32 @@ def bounded_spec(kind, spec):
         raise ValueError("Decision matrix exceeds graph limit")
 
 
+class TaskFailure(ValueError):
+    def __init__(self, task, stage, message):
+        super().__init__(message)
+        self.task, self.stage = task, stage
+
+
 def execute(problem, graph, inputs):
     validate_graph(problem, graph)
     results, reviews = {}, {}
     for task in graph["tasks"]:
         key, kind = task["id"], task["kind"]
-        spec = resolve(task["spec"], inputs, results)
-        bounded_spec(kind, spec)
-        record = dispatch({"kind": kind, "spec": spec})
-        if record["review"]["passed"] is not True:
-            raise ValueError("Numerical review failed: " + key)
-        canonical(record)
-        results[key] = record["result"]
-        reviews[key] = {"input_sha256": record["input_sha256"], "review": record["review"]}
+        stage = "dataflow"
+        try:
+            spec = resolve(task["spec"], inputs, results)
+            stage = "schema"
+            bounded_spec(kind, spec)
+            stage = "solver"
+            record = dispatch({"kind": kind, "spec": spec})
+            stage = "review"
+            if record["review"]["passed"] is not True:
+                raise ValueError("Numerical review failed: " + key)
+            canonical(record)
+            results[key] = record["result"]
+            reviews[key] = {"input_sha256": record["input_sha256"], "review": record["review"]}
+        except ERRORS as exc:
+            raise TaskFailure(key, stage, str(exc)) from exc
     return {"results": results, "reviews": reviews}
 
 
@@ -183,8 +198,11 @@ def evaluate(problem, graph, cases):
         try:
             result = execute(problem, graph, case["inputs"])
         except ERRORS as exc:
+            error = {"type": type(exc).__name__}
+            if isinstance(exc, TaskFailure):
+                error.update(task=exc.task, stage=exc.stage)
             outcomes.append({"status": "blocked", "passed": 0, "checks": len(checks),
-                             "error": type(exc).__name__})
+                             "error": error})
             continue
         verdicts = []
         for check in checks:
@@ -260,10 +278,12 @@ def run(problem, validation, holdout, baseline, proposer, output, budget=6):
     seen = {digest(baseline)}
     for i in range(1, budget + 1):
         action, parent = choose_parent(nodes, i)
-        graph = proposer(INSTRUCTION, {"problem": problem, "method_cards": cards, "action": action,
-                          "parent": feedback(parent) if parent else None,
-                          "history": [{"id": n["id"], "status": n["status"],
-                                       "validation_score": n["validation_score"]} for n in nodes]})
+        payload = {"problem": problem, "method_cards": cards, "action": action,
+                   "parent": feedback(parent) if parent else None,
+                   "history": [{"id": n["id"], "status": n["status"],
+                                "validation_score": n["validation_score"]} for n in nodes]}
+        # Pass a detached JSON snapshot even for local callback implementations.
+        graph = proposer(INSTRUCTION, json.loads(canonical(payload)))
         node = {"id": i, "parent": parent["id"] if parent else None, "action": action,
                 "graph": graph, "status": "rejected", "validation_score": 0.0}
         evaluation = None
@@ -281,7 +301,9 @@ def run(problem, validation, holdout, baseline, proposer, output, budget=6):
                 node["status"] = "checked"
             else:
                 node["status"] = "blocked"
-                node["diagnostic"] = "A typed solver or reference failed numerical execution"
+                # Only structural failure locations, not solver messages or case data.
+                failures = {canonical(c["error"]) for c in evaluation["cases"] if c["status"] == "blocked"}
+                node["diagnostic"] = [json.loads(e) for e in sorted(failures)]
         except ERRORS as exc:
             node["diagnostic"] = str(exc)[:240]
         # Proposer contract is JSON; reject nonfinite/unserializable malformed output.
