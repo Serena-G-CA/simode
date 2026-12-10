@@ -49,16 +49,6 @@ python scripts/intake.py problem.pdf runs/intake --data observations.csv diction
 
 Pass a PDF with a text layer, DOCX, Markdown or UTF-8 text. The project contains source-located text, input hashes, a table inventory and an editable Word decision sheet. The inventory records row counts and missing cells by column position for each CSV or XLSX sheet (first row as headers). Explicit task markers are suggested for review. Bullets in an appendix or submission checklist can also match. Check the source text before choosing methods. Scanned pages need OCR separately. Add `--docx` to the forecast command to export an editable evaluation with the same held-out metrics as the JSON.
 
-## MCM 2024 C case study
-
-The tennis replay tests a narrow question about sequential prediction. Fit the pooled probability of the server winning the point on earlier rounds. The alternative additionally conditions on whether the current server won the previous point, resetting at each match. Both estimates use add-one smoothing. Hold out both semifinals and the final. Earlier points in each test match supply lagged observations, and training counts remain fixed.
-
-```sh
-python benchmarks/tennis.py Wimbledon_featured_matches.csv --held-out 2023-wimbledon-1601 2023-wimbledon-1602 2023-wimbledon-1701
-```
-
-Use the original CSV from the [public problem and data mirror](https://github.com/FelixYuan-YF/MCM-ICM/tree/main/%23%E5%8E%86%E5%B9%B4O%E5%A5%96%E8%AE%BA%E6%96%87/2024/problem/2024_MCM_Problem_C). The [reference scores and input checksum](../benchmarks/tennis-results.json) cover 695 points. The lag feature slightly increases pooled log loss. This test measures next-point predictive value for these two models. Player effects, longer momentum windows and the remaining competition tasks require separate analyses.
-
 ### Source-linked task planning
 
 Generate and audit a structured task plan before numerical execution. See [planning guide](planning.md) for commands, field mappings, dependencies and limitations.
@@ -94,3 +84,43 @@ python -m scripts.paper runs/decision runs/paper --pdf
 ```
 
 The ordered plan accepts regression, decision and registered solver tasks. Dependencies block downstream execution on failure; they do not transfer data automatically. Each task produces a checksummed JSON artifact. The report exporter checks the manifest and writes a LaTeX results section with explicit limitations. Optional PDF compilation requires local pdflatex and records the actual compiler outcome. This is an audited results report, not a full contest manuscript. Checksums detect inconsistent artifacts, not malicious rewriting of the entire run.
+
+## Method index
+
+| Workflow | Guide |
+| --- | --- |
+| Task planning and source-linked optimization | [Planning](planning.md), [Execution](execution.md) |
+| Polynomial formulations, exact derivatives, units | [Formulation](formulation.md) |
+| Nonlinear solving, exact checks, contest components | [Modeling extensions](modeling_extensions.md) |
+| Multi-role API runtime | [Runtime](runtime.md) |
+| Adaptive regression, experiment loops, compositional search | [Adaptive](adaptive.md), [Experiments](experiment.md), [Composition](compositional.md) |
+| Generated code, isolation, host-side evaluation | [Code execution](code_execution.md), [Scientific execution](scientific_execution.md) |
+| Workspace, contest data, manuscript outlines | [Studio](workspace.md), [C prediction](stars_prediction.md) |
+
+The closed-loop example combines validation-selected regression and an independent LP primal/dual certificate:
+
+```sh
+python -m scripts.pipeline run examples/closed_loop.json runs/closed-loop
+python -m scripts.pipeline audit runs/closed-loop
+python -m scripts.contest_report runs/closed-loop examples/closed_loop_outline.json runs/manuscript --pdf
+python -m scripts.pipeline run examples/modeling_expansion.json runs/expansion
+```
+
+Resume a single-writer run with `python -m scripts.pipeline run PLAN OUTPUT --resume`; plan and input hashes must match, and completed artifacts must verify. Inputs must be relative to the plan directory. Dependencies establish execution order, not data transfer. The manuscript builder includes vector plots from compatible audited artifacts. CI compiles example PDFs on Python 3.12; Studio exports LaTeX source rather than compiled PDF.
+
+Use `model_search` with explicit chronological train and validation sizes; `adaptive_search` and `experiment_tree` additionally reserve calibration data. IID conformal coverage requires exchangeability; chronological intervals are descriptive. `forecast_search` evaluates fixed horizons separately and assumes prior observed outcomes are available at each origin. `lp_certificate` checks primal/dual residuals and the duality gap. Guidance-only method cards require independent implementation and review. `scripts.modeling_library` retrieves 30 curated cards.
+
+## Benchmarks and scope
+
+The [2026 catalog](../benchmarks/contest_manifest.json) links the [official problems](https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/). A uses a piecewise battery model; B models continuous-flow lunar transport with assumed costs, disruption, water, emissions and deadline tradeoffs; C provides retrospective LP fan-share identification bounds (not confidence intervals or observed votes) and held-out conditional elimination prediction.
+
+```sh
+python -m examples.mcm2026_a --output battery.json
+python -m benchmarks.fan_share_replay 2026_MCM_Problem_C_Data.csv --output fan-share-results.json
+python -m benchmarks.stars_predict 2026_MCM_Problem_C_Data.csv --output prediction.json
+python -m benchmarks.tree_sunspots
+```
+
+The C replay records input hash, coverage, skipped/infeasible weeks, identification bounds and rank-versus-percentage comparisons; the predictive replay uses development seasons to select regularization and freezes evaluation. The manual official-C workflow downloads the original CSV and archives results. No official-data performance is claimed before execution. The A/B parameters are illustrative, not empirically calibrated.
+
+The tree sunspot replay uses a frozen legacy search policy on 55 test years and an independent CSV scorer; it does not validate the updated balanced search policy or compare external agents. Generated-code development scenarios use deterministic proposals in CI; no external model performance, complete contest solution, award prediction or independent blind agent evaluation is established. Numerical feasibility and checksum verification do not establish scientific validity. Autonomous literature verification is not implemented.

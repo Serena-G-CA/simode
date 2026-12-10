@@ -8,7 +8,7 @@ Use a trusted local Docker image (for example, an image derived from Python with
 
     python -m scripts.code_agent DATA.csv runs/code --target y --features x1 x2 --train 100 --validation 30 --budget 4 --image YOUR_LOCAL_IMAGE --allow-external-model
 
-Configure the builder endpoint as in references/runtime.md. Candidate code, attempt records, frozen selection and final predictions are archived. The budget counts proposals, not API retries or tokens. The current loop is limited to finite numeric regression, requires preinstalled dependencies, and does not establish scientific validity, complete contest performance, or a security guarantee.
+Configure the builder endpoint as in references/runtime.md. Candidate code, attempt records, frozen selection and final predictions are archived. The budget counts proposals, not API retries or tokens. This regression interface requires finite numeric inputs and preinstalled dependencies. Other supported domains share the runtime; see [scientific execution](scientific_execution.md). Neither establishes scientific validity, full contest performance or a security guarantee.
 
 CI runs real Docker smoke checks using scripted proposals, not a paid model. They exercise repair, resource boundaries and timeout. External model performance remains unmeasured.
 
