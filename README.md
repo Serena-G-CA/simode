@@ -149,3 +149,13 @@ python -m benchmarks.fan_share_replay 2026_MCM_Problem_C_Data.csv --output fan-s
 The result includes input hash, seasonal coverage, skipped and infeasible weeks, per-contestant identification bounds and rank-versus-percentage comparisons. No official-data performance is claimed until the original file is actually evaluated. The bounded multi-role agent can now also propose typed nonlinear optimization models.
 
 The lunar scenario also reports deadline-constrained minimum-cost and minimum-emissions allocations under the assumed continuous capacities. Studio supports editing bounded JSON plans, auditing results and exporting a ZIP containing run artifacts and a LaTeX manuscript draft. CI compiles the bundled expansion manuscript; the interactive export contains source only.
+
+## Compositional modeling and independent scoring
+
+Retrieve 30 curated method cards with prerequisites, checks and implementation status:
+
+```bash
+python -m scripts.modeling_library "nonlinear regression with interactions"
+```
+
+The `experiment_tree` pipeline task explores typed feature compositions with validation-guided branching, bounded evaluation budgets and separate calibration/test splits. It supports optional external proposals without arbitrary code execution. A separate CSV scorer checks exact prediction IDs and frozen answer-key hashes for controlled comparisons. See [the guide](references/compositional.md). External agent benchmark results are not yet available.
