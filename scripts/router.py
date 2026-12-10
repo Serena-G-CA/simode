@@ -8,14 +8,19 @@ from scripts.engine import run
 from scripts.nonlinear import solve as nonlinear_solve
 from scripts.extended import solve_extended
 from scripts.solve import solve
+from scripts.scientific_models import robust_lp, polynomial_ode
 
-KINDS=("nonlinear","lp","milp","quadratic","beta_binomial","monte_carlo_pi","linear_ode","ols","topsis")
+KINDS=("nonlinear","lp","milp","quadratic","beta_binomial","monte_carlo_pi","linear_ode","ols","topsis","robust_lp","polynomial_ode")
 
 def dispatch(proposal):
     kind=proposal.get("kind","lp")
     if kind not in KINDS: raise ValueError("Unsupported solver kind")
     spec=proposal["spec"]
     if kind=="lp": return run(spec)
+    if kind in ("robust_lp", "polynomial_ode"):
+        result = (robust_lp if kind == "robust_lp" else polynomial_ode)(spec)
+        return dict(kind=kind,result=result,review=dict(passed=True,scope=result["scope"],findings=[]),
+                    status="numerically_checked",input_sha256=hashlib.sha256(json.dumps(spec,sort_keys=True,allow_nan=False).encode()).hexdigest())
     if kind=="nonlinear":
         r=nonlinear_solve(spec)
         return dict(kind=kind,result=r,review=dict(passed=True,scope=r["scope"],findings=[]),
