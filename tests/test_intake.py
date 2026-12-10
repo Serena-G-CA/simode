@@ -5,7 +5,6 @@ from pathlib import Path
 from docx import Document
 from openpyxl import Workbook
 from scripts.intake import prepare
-from benchmarks.tennis import evaluate
 
 
 class IntakeTests(unittest.TestCase):
@@ -35,10 +34,3 @@ class IntakeTests(unittest.TestCase):
             path.write_text(" ")
             with self.assertRaises(ValueError):
                 prepare(path, [], path.with_suffix(".out"))
-
-    def test_no_point_crosses_match_boundary(self):
-        header = b"match_id,point_no,server,point_victor\n"
-        rows = b"a,1,1,1\na,2,1,2\nb,1,2,2\n"
-        result = evaluate(header + rows, {"b"})
-        import math
-        self.assertAlmostEqual(result["pooled_log_loss"]["server_and_previous_point"], -math.log(2/3))

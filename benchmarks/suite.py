@@ -5,10 +5,19 @@ from pathlib import Path
 from scripts.plan import propose, audit
 
 def prepare_suite(manifest, root):
+    root=Path(root).resolve()
+    def local(value):
+        p=Path(value)
+        if p.is_absolute() or '://' in value:
+            raise ValueError('Expected local relative input path')
+        p=(root/p).resolve()
+        if not p.is_relative_to(root):
+            raise ValueError('Input path escapes root')
+        return p
     cases=[]
     for case in manifest["cases"]:
-        brief=root/case["brief"]
-        data=[root/p for p in case.get("data",[])]
+        brief=local(case["brief"])
+        data=[local(p) for p in case.get("data",[])]
         if not brief.is_file() or any(not p.is_file() for p in data):
             cases.append({"id":case["id"],"status":"missing_inputs"})
             continue

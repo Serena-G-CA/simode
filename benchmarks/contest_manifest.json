@@ -5,46 +5,60 @@
     {
       "id": "2026-A",
       "title": "Modeling Smartphone Battery Drain",
-      "brief": "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_MCM_Problem_A.pdf",
+      "brief": "2026/A.pdf",
       "data": [],
-      "status": "illustrative_component"
+      "status": "illustrative_component",
+      "source_url": "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_MCM_Problem_A.pdf",
+      "data_urls": []
     },
     {
       "id": "2026-B",
       "title": "Creating a Moon Colony Using a Space Elevator System",
-      "brief": "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_MCM_Problem_B.pdf",
+      "brief": "2026/B.pdf",
       "data": [],
-      "status": "catalog_only"
+      "status": "catalog_only",
+      "source_url": "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_MCM_Problem_B.pdf",
+      "data_urls": []
     },
     {
       "id": "2026-C",
       "title": "Data With The Stars",
-      "brief": "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_MCM_Problem_C.pdf",
+      "brief": "2026/C.pdf",
       "data": [
-        "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_MCM_Problem_C_Data.csv"
+        "2026/2026_MCM_Problem_C_Data.csv"
       ],
-      "status": "external_data_required"
+      "status": "external_data_required",
+      "source_url": "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_MCM_Problem_C.pdf",
+      "data_urls": [
+        "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_MCM_Problem_C_Data.csv"
+      ]
     },
     {
       "id": "2026-D",
       "title": "Managing Sports for Success",
-      "brief": "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_ICM_Problem_D.pdf",
+      "brief": "2026/D.pdf",
       "data": [],
-      "status": "catalog_only"
+      "status": "catalog_only",
+      "source_url": "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_ICM_Problem_D.pdf",
+      "data_urls": []
     },
     {
       "id": "2026-E",
       "title": "Passive Solar Shading",
-      "brief": "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_ICM_Problem_E.pdf",
+      "brief": "2026/E.pdf",
       "data": [],
-      "status": "catalog_only"
+      "status": "catalog_only",
+      "source_url": "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_ICM_Problem_E.pdf",
+      "data_urls": []
     },
     {
       "id": "2026-F",
       "title": "To Gen-AI, or Not To Gen-AI (or how to Gen-AI)? That is the Question!",
-      "brief": "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_ICM_Problem_F.pdf",
+      "brief": "2026/F.pdf",
       "data": [],
-      "status": "catalog_only"
+      "status": "catalog_only",
+      "source_url": "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_ICM_Problem_F.pdf",
+      "data_urls": []
     }
   ]
 }
