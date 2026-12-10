@@ -1,0 +1,47 @@
+{
+  "tasks": [
+    {
+      "id": "forecast_demand",
+      "kind": "regression",
+      "csv": "demand_synthetic.csv",
+      "target": "demand",
+      "features": [
+        "period",
+        "capacity"
+      ],
+      "mode": "chronological"
+    },
+    {
+      "id": "rank_policies",
+      "kind": "decision",
+      "depends_on": [
+        "forecast_demand"
+      ],
+      "spec": {
+        "matrix": [
+          [
+            80,
+            15
+          ],
+          [
+            90,
+            22
+          ],
+          [
+            70,
+            10
+          ]
+        ],
+        "weights": [
+          0.6,
+          0.4
+        ],
+        "directions": [
+          "benefit",
+          "cost"
+        ],
+        "draws": 2000
+      }
+    }
+  ]
+}
