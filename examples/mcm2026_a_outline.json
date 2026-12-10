@@ -1,0 +1,13 @@
+{
+  "problem": "Illustrative energy balance for MCM 2026 Problem A: Modeling Smartphone Battery Drain.",
+  "assumptions": "Piecewise constant load; assumed capacity, efficiency and health. No measured smartphone observations.",
+  "notation": "Energy in Wh, power in W, time in hours.",
+  "derivation": "For each load segment, energy decreases at power divided by efficiency until depletion or the segment ends. Capacity is scaled by assumed health.",
+  "limitations": "No temperature model, empirical calibration, or full contest coverage. Sensitivity is conditional on assumed inputs.",
+  "references": "COMAP 2026 MCM Problem A (official problem catalog).",
+  "questions": {
+    "Illustrative time to empty and sensitivity": [
+      "battery"
+    ]
+  }
+}

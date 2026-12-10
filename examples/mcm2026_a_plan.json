@@ -1,0 +1,28 @@
+{
+  "tasks": [
+    {
+      "id": "battery",
+      "kind": "battery",
+      "spec": {
+        "capacity_wh": 15,
+        "health": 0.9,
+        "efficiency": 0.95,
+        "initial_soc": 1,
+        "segments": [
+          {
+            "hours": 3,
+            "power_w": 1
+          },
+          {
+            "hours": 2,
+            "power_w": 3
+          },
+          {
+            "hours": 8,
+            "power_w": 1.5
+          }
+        ]
+      }
+    }
+  ]
+}

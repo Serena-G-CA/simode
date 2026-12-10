@@ -29,6 +29,11 @@ jobs:
       - if: matrix.python == '3.12'
         run: python -m scripts.contest_report runs/closed-loop examples/closed_loop_outline.json runs/manuscript-pdf --pdf
       - run: python -m examples.mcm2026_a --output runs/battery-2026.json
+      - run: python -m scripts.pipeline run examples/mcm2026_a_plan.json runs/battery-case
+      - run: python -m scripts.pipeline run examples/mcm2026_a_plan.json runs/battery-case --resume
+      - run: python -m scripts.pipeline audit runs/battery-case
+      - if: matrix.python == '3.12'
+        run: python -m scripts.contest_report runs/battery-case examples/mcm2026_a_outline.json runs/battery-paper --pdf
       - uses: actions/upload-artifact@v4
         with:
           name: smoke-python-${{ matrix.python }}

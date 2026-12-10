@@ -122,3 +122,7 @@ The `adaptive_search` pipeline task adds bounded candidate selection (linear, ri
 ### Experiment loop
 
 Run budgeted candidate experiments with validation feedback, rejected-proposal logging, and a sealed calibration/test split. The default is a fixed offline schedule; optional external model proposals use only validation summaries. See [experiment guide](references/experiment.md).
+
+### Restartable runs and MCM A component
+
+`python -m scripts.pipeline run PLAN OUTPUT --resume` reuses checksum-verified completed tasks, provided plan and input hashes match. Runs are single-writer; do not resume concurrently. Inputs must be within the plan directory. The [2026 A example plan](examples/mcm2026_a_plan.json) adds piecewise load, capacity health, efficiency and sensitivity, with an evidence-linked manuscript. Assumed parameters are not empirical measurements.
