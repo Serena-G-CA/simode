@@ -34,3 +34,17 @@ class IntegrityTests(unittest.TestCase):
             (out / "manifest.json").write_text(json.dumps(m))
             with self.assertRaisesRegex(ValueError, "blocked dependency"):
                 audit(out)
+
+    def test_audit_rejects_symlink_even_with_matching_checksum(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            p = root / "input.json"
+            p.write_text(json.dumps({"tasks": [{"id": "a", "kind": "invalid"}]}))
+            out = root / "out"
+            run(p, out)
+            artifact = out / "a.json"
+            target = root / "copy.json"
+            artifact.rename(target)
+            artifact.symlink_to(target)
+            with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+                audit(out)
