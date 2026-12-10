@@ -46,3 +46,15 @@ jobs:
         with:
           name: smoke-python-${{ matrix.python }}
           path: runs/
+
+  generated-code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy
+      - run: docker pull python:3.12-slim
+      - run: python -m unittest tests/docker_smoke.py -v
