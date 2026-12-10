@@ -101,6 +101,30 @@ class DiscoveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "earlier verified"):
             execute(PROBLEM, broken, case(2, 3, 10)["inputs"])
 
+    def test_public_contract_rejects_extra_fields(self):
+        problem = dict(PROBLEM, oracle={"answer": 123})
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaisesRegex(ValueError, "Public problem"):
+                run(problem, [case(1, 2, 4)], [case(2, 3, 5)], graph(),
+                    lambda *_: graph(), Path(tmp) / "run", 2)
+
+    def test_structural_repair_feedback_and_callback_isolation(self):
+        broken = graph()
+        broken["tasks"][0]["spec"]["alpha"] = {"$ref": ["allocate", "objective"]}
+        candidates = iter([broken, graph(2), graph()])
+        seen = []
+        def propose(instruction, data):
+            seen.append(copy.deepcopy(data))
+            data["problem"]["brief"] = "mutated"
+            return next(candidates)
+        with tempfile.TemporaryDirectory() as tmp:
+            result = run(PROBLEM, [case(2, 3, 10)], [case(7, 8, 13)], graph(linked=False),
+                         propose, Path(tmp) / "run", 3)
+            self.assertEqual(result["selected"], 3)
+            self.assertEqual(seen[2]["parent"]["diagnostic"],
+                             [{"stage": "dataflow", "task": "estimate", "type": "TaskFailure"}])
+            self.assertEqual(seen[2]["problem"]["brief"], PROBLEM["brief"])
+
 
 if __name__ == "__main__":
     unittest.main()
