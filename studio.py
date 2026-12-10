@@ -5,11 +5,13 @@ import csv
 import json
 import streamlit as st
 from scripts.model_search import search
+from scripts.experiment_tree import search as tree_search
+from scripts.modeling_library import retrieve
 
 st.set_page_config(page_title="SIMODE Studio",layout="wide")
 st.title("SIMODE Studio")
 st.caption("Local modeling workspace · validation before test · no external model calls")
-mode=st.sidebar.radio("Workspace",["Model search","Inspect manifest","Modeling examples"])
+mode=st.sidebar.radio("Workspace",["Model search","Method library","Inspect manifest","Modeling examples"])
 if mode=="Model search":
     f=st.file_uploader("Numeric CSV",type=["csv"])
     if f:
@@ -23,23 +25,57 @@ if mode=="Model search":
             if any(None in r or any(v is None for v in r.values()) for r in rows): raise ValueError("Malformed CSV row")
             target=st.selectbox("Target",cols)
             features=st.multiselect("Predictors",[c for c in cols if c!=target])
-            train=st.number_input("Training rows",min_value=2,value=max(2,int(len(rows)*.6)))
-            val=st.number_input("Validation rows",min_value=2,value=max(2,int(len(rows)*.2)))
+            method=st.radio("Search engine",["Baseline search","Compositional tree"],horizontal=True)
+            tree=method=="Compositional tree"
+            train=st.number_input("Training rows",min_value=2,value=max(2,int(len(rows)*(.45 if tree else .6))),key="train_"+method)
+            val=st.number_input("Validation rows",min_value=2,value=max(2,int(len(rows)*.2)),key="val_"+method)
+            calibration=st.number_input("Calibration rows",min_value=9,value=max(9,int(len(rows)*.15))) if tree else 0
+            budget=st.slider("Candidate budget",1,256,48) if tree else 0
             st.caption("Rows must already be in chronological order; predictors must be available before prediction.")
-            fingerprint=(hashlib.sha256(raw).hexdigest(),target,tuple(features),int(train),int(val))
+            fingerprint=(hashlib.sha256(raw).hexdigest(),target,tuple(features),method,int(train),int(val),int(calibration),int(budget))
             if st.session_state.get("fingerprint")!=fingerprint:
                 st.session_state.pop("result",None)
             if st.button("Run model search",disabled=not features):
-                result=search([[float(r[c]) for c in features] for r in rows],[float(r[target]) for r in rows],int(train),int(val))
+                st.session_state.pop("result",None)
+                X=[[float(r[c]) if r[c].strip() else float("nan") for c in features] for r in rows]
+                y=[float(r[target]) for r in rows]
+                if tree:
+                    result=tree_search(X,y,int(train),int(val),int(calibration),int(budget))
+                else:
+                    result=search(X,y,int(train),int(val))
+                result.update(input_sha256=fingerprint[0],target=target,features=features)
                 st.session_state["result"]=result
                 st.session_state["fingerprint"]=fingerprint
             if "result" in st.session_state:
                 result=st.session_state["result"]
                 st.caption("Most recent completed run; rerun after changing inputs.")
                 a,b=st.columns(2); a.metric("Test MAE",round(result["test_mae"],4)); b.metric("Baseline MAE",round(result["baseline_mae"],4))
-                st.dataframe(result["validation"]); st.line_chart({"Observed":result["actual"],"Selected model":result["predictions"],"Mean baseline":result["baseline_predictions"]})
+                if tree:
+                    st.caption(f"Evaluated {result['evaluated_candidates']} / {result['attempt_budget']} candidates. Intervals are descriptive.")
+                    st.write("Selected terms",result["selected_terms"])
+                    st.dataframe([{"id":n["id"],"parent":n["parent"],"terms":json.dumps(n["terms"]),
+                                   "status":n["status"],"validation_mae":n.get("validation_mae"),
+                                   "reason":n.get("reason","")} for n in result["nodes"]],use_container_width=True)
+                    # Parent identifiers show the search ancestry without introducing a graph dependency.
+                    st.line_chart({"Validation MAE":[n.get("validation_mae") for n in result["nodes"]]})
+                else:
+                    st.dataframe(result["validation"])
+                st.line_chart({"Observed":result["actual"],"Selected model":result["predictions"],"Mean baseline":result["baseline_predictions"]})
                 st.download_button("Export results",json.dumps(result,indent=2),"results.json","application/json")
-        except (ValueError,TypeError,KeyError,UnicodeError) as exc: st.error(str(exc))
+        except (ValueError,TypeError,KeyError,UnicodeError,ArithmeticError) as exc: st.error(str(exc))
+elif mode=="Method library":
+    query=st.text_area("Problem summary",placeholder="Integer scheduling under capacity constraints")
+    if query.strip():
+        try:
+            results=retrieve(query)
+            if not results: st.info("No lexical matches. Try specific English modeling terms.")
+            for card in results:
+                with st.expander(card["name"]+" · "+card["status"]):
+                    st.write("Domain:",card["domain"])
+                    st.write("Prerequisites:",card["prerequisites"])
+                    st.write("Verification:",card["verification"])
+                    st.write("Implementation:",card["implementation"] or "Guidance only")
+        except ValueError as exc: st.error(str(exc))
 elif mode=="Inspect manifest":
     f=st.file_uploader("Run manifest",type=["json"])
     if f:

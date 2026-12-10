@@ -11,11 +11,12 @@ from pathlib import Path
 import numpy as np
 
 OPS=("linear","square","abs","logabs","hinge","sin","cos","product")
-MAX_TERMS=8
+MAX_TERMS=16
+POLICIES=("balanced_v2","legacy_v1")
 
 def normalize(terms, width):
     if not isinstance(terms,list) or len(terms)>MAX_TERMS:
-        raise ValueError("Expected up to eight feature terms")
+        raise ValueError("Expected up to sixteen feature terms")
     checked=[]
     for term in terms:
         if not isinstance(term,(tuple,list)) or not term or term[0] not in OPS:
@@ -79,7 +80,7 @@ def _mae(p,y):
     if not math.isfinite(v): raise ValueError("Nonfinite loss")
     return v
 
-def search(X,y,train,validation,calibration,budget=48,coverage=.9,proposer=None):
+def search(X,y,train,validation,calibration,budget=48,coverage=.9,proposer=None,policy="balanced_v2"):
     X,y=np.asarray(X,float),np.asarray(y,float)
     if X.ndim!=2 or y.shape!=(len(X),) or not 1<=X.shape[1]<=16 or len(y)>10000:
         raise ValueError("Expected aligned data, at most 16 features and 10000 rows")
@@ -91,7 +92,10 @@ def search(X,y,train,validation,calibration,budget=48,coverage=.9,proposer=None)
         raise ValueError("Invalid split or budget")
     if not 0<coverage<1 or math.ceil((calibration+1)*coverage)>calibration:
         raise ValueError("Invalid calibration coverage")
+    if policy not in POLICIES: raise ValueError("Unknown search policy")
     width=X.shape[1]
+    if policy=="legacy_v1" and proposer is not None:
+        raise ValueError("Legacy policy is only for offline replay")
     atoms=[(op,i) for i in range(width) for op in OPS if op!="product"]
     atoms.extend(("product",i,j) for i in range(width) for j in range(i+1,width))
     alpha=.01
@@ -105,14 +109,14 @@ def search(X,y,train,validation,calibration,budget=48,coverage=.9,proposer=None)
     history=[]
     def score(n):
         return (n["validation_mae"]+baseline*.001*len(n["terms"]),len(n["terms"]),n["id"])
-    def next_offline():
+    def next_legacy():
         # First explore individual features, then expand the best promising
         # nodes. Reserve at least half the budget for composition when possible.
         first=min(len(atoms),max(1,budget//2))
         for root_index in range(first):
             candidate=normalize([atoms[root_index]],width)
             if candidate not in visited: return 0,candidate
-        parents=sorted((n for n in nodes if n["status"]=="evaluated" and n["terms"] and len(n["terms"])<MAX_TERMS),key=score)
+        parents=sorted((n for n in nodes if n["status"]=="evaluated" and n["terms"] and len(n["terms"])<8),key=score)
         for p in parents:
             terms=tuple(tuple(t) for t in p["terms"])
             start=expanded.get(p["id"],0)
@@ -126,9 +130,46 @@ def search(X,y,train,validation,calibration,budget=48,coverage=.9,proposer=None)
             candidate=normalize([atom],width)
             if candidate not in visited: return 0,candidate
         return None
+    # Seed a complete linear path before nonlinear search when budget permits.
+    # Preserve every evaluated parent and charge every fit to the same budget.
+    # Rotate through strong frontier nodes instead of exhausting one parent.
+    def next_balanced():
+        chain=min(width,max(1,budget//3))
+        for k in range(1,chain+1):
+            candidate=normalize([("linear",i) for i in range(k)],width)
+            if candidate not in visited:
+                previous=normalize([("linear",i) for i in range(k-1)],width)
+                parents=[n for n in nodes if n["status"]=="evaluated" and normalize(n["terms"],width)==previous]
+                if parents: return parents[0]["id"],candidate
+        # Explore individual transforms across dimensions (operation-major).
+        ordered=[(op,i) for op in OPS if op!="product" for i in range(width)]
+        ordered.extend(t for t in atoms if t[0]=="product")
+        singles=sum(len(n["terms"])==1 for n in nodes)
+        if singles < max(1,budget//3):
+            for atom in ordered:
+                candidate=normalize([atom],width)
+                if candidate not in visited: return 0,candidate
+        parents=sorted((n for n in nodes if n["status"]=="evaluated" and n["terms"] and len(n["terms"])<MAX_TERMS),key=score)[:6]
+        # Prefer empirically useful single terms, then deterministic operation order.
+        single_scores={tuple(n["terms"][0]):n["validation_mae"] for n in nodes
+                       if n["status"]=="evaluated" and len(n["terms"])==1}
+        order=sorted(ordered,key=lambda a:(single_scores.get(a,math.inf),ordered.index(a)))
+        counts={n["id"]:0 for n in parents}
+        for n in nodes:
+            if n["parent"] in counts: counts[n["parent"]]+=1
+        for p in sorted(parents,key=lambda n:(counts[n["id"]],score(n))):
+            terms=tuple(tuple(t) for t in p["terms"])
+            for atom in order:
+                if atom in terms: continue
+                candidate=normalize(list(terms)+[atom],width)
+                if candidate not in visited: return p["id"],candidate
+        for atom in ordered:
+            candidate=normalize([atom],width)
+            if candidate not in visited: return 0,candidate
+        return None
     for step in range(1,budget+1):
         if proposer is None:
-            candidate=next_offline()
+            candidate=next_legacy() if policy=="legacy_v1" else next_balanced()
             if candidate is None: break
             parent,terms=candidate
         else:
@@ -169,6 +210,9 @@ def search(X,y,train,validation,calibration,budget=48,coverage=.9,proposer=None)
     if not np.isfinite(np.r_[radius,lo,hi]).all(): raise ValueError("Nonfinite interval")
     return dict(selected=winner["id"],selected_terms=winner["terms"],validation_mae=winner["validation_mae"],
                 nodes=nodes,attempts=history,attempt_budget=budget,proposal_source="external" if proposer else "offline_tree",
+                policy="external" if proposer else policy, selected_alpha=alpha,
+                budget_used=len(history), rejected_proposals=sum(h["status"]=="rejected" for h in history),
+                failed_candidates=sum(n["status"]=="failed" for n in nodes),
                 evaluated_candidates=sum(n["status"]=="evaluated" for n in nodes)-1,
                 split=[train,validation,calibration,len(actual)],test_mae=_mae(pred,actual),
                 baseline_mae=_mae(baseline_pred,actual),predictions=pred.tolist(),actual=actual.tolist(),
@@ -183,6 +227,7 @@ def main():
     p.add_argument("--target",required=True); p.add_argument("--features",nargs="+",required=True)
     for name in ("train","validation","calibration"): p.add_argument("--"+name,type=int,required=True)
     p.add_argument("--budget",type=int,default=48); p.add_argument("--agent",action="store_true")
+    p.add_argument("--policy",choices=POLICIES,default="balanced_v2")
     a=p.parse_args()
     raw=a.csv.read_bytes()
     X,y=read_csv(a.csv,a.target,a.features)
@@ -191,7 +236,7 @@ def main():
     if a.agent:
         from scripts.runtime import Client
         client=Client("builder")
-    result=search(X,y,a.train,a.validation,a.calibration,a.budget,proposer=client)
+    result=search(X,y,a.train,a.validation,a.calibration,a.budget,proposer=client,policy=a.policy)
     result.update(input_sha256=hashlib.sha256(raw).hexdigest(),target=a.target,features=a.features)
     with a.output.open("x",encoding="utf-8") as f: json.dump(result,f,indent=2,allow_nan=False)
 

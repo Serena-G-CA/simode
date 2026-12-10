@@ -50,3 +50,27 @@ class TreeTests(unittest.TestCase):
         self.assertEqual(result["scores"]["A"]["mae"],1)
         with self.assertRaises(ValueError): score(key,{"B":b"id,prediction\nA,1\nA,2\n"})
         with self.assertRaises(ValueError): score(key,{"B":b"id,prediction\nA,1\n"})
+
+    def test_wide_linear_path_and_budget(self):
+        rng=np.random.default_rng(502)
+        X=rng.normal(size=(220,12))
+        y=X@np.arange(1,13)
+        r=search(X,y,100,40,40,budget=48)
+        self.assertTrue(any(len(n["terms"])==12 and all(t[0]=="linear" for t in n["terms"]) for n in r["nodes"]))
+        self.assertLess(r["test_mae"],.02)
+        self.assertLessEqual(r["budget_used"],48)
+        self.assertEqual(r["budget_used"],r["evaluated_candidates"]+r["failed_candidates"]+r["rejected_proposals"])
+        self.assertEqual(r["policy"],"balanced_v2")
+
+    def test_legacy_policy_and_new_policy(self):
+        a=search(self.X,self.y,70,30,30,budget=16,policy="legacy_v1")
+        self.assertEqual(a["policy"],"legacy_v1")
+        with self.assertRaises(ValueError):
+            search(self.X,self.y,70,30,30,policy="unknown")
+
+    def test_failed_feature_is_audited(self):
+        X=self.X.copy(); X[:,0]=np.nan
+        r=search(X,self.y,70,30,30,budget=16)
+        self.assertGreater(r["failed_candidates"],0)
+        self.assertTrue(np.isfinite(r["test_mae"]))
+        self.assertEqual(r["budget_used"],r["evaluated_candidates"]+r["failed_candidates"])
