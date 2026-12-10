@@ -85,3 +85,7 @@ python -m scripts.data_engine observations.csv runs/tabular --target demand --fe
 ```
 
 Explicit numeric features, train-only median imputation and scaling, mean/OLS/ridge candidates, validation-only selection and untouched final holdout. Outputs include indexed predictions, input checksum, validation metrics, baseline comparison, median-replacement sensitivity and a vector PDF diagnostic. Use IID mode only for exchangeable observations; it adds a paired bootstrap interval for held-out MAE gain. Chronological mode assumes rows are ordered by time and does not itself verify predictor availability at prediction time. This is a regression component, not a complete MCM solution.
+
+## Decision robustness
+
+Run `python -m scripts.scenario examples/scenario.json scenario-results.json` for weighted min-max utility ranking under seeded Dirichlet weight variation. First-place shares split ties; intervals describe the assumed weight distribution, not sampling uncertainty or calibrated outcome probabilities.
