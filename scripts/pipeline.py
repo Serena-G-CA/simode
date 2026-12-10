@@ -13,7 +13,7 @@ from benchmarks.fan_share_replay import evaluate as fan_dataset
 from scripts.battery import analyze as battery_analyze
 from numpy.linalg import LinAlgError
 from pathlib import Path
-from scripts.data_engine import read_csv, evaluate
+from scripts.data_engine import read_checked, evaluate
 from scripts.scenario import analyze
 from scripts.router import dispatch
 from scripts.model_search import search
@@ -52,6 +52,25 @@ def source_path(plan_path, name):
     if not p.is_relative_to(root):
         raise ValueError("Input path escapes plan directory")
     return p
+
+def verify_artifact(output, task, records):
+    key = task["id"]
+    meta = records[key]
+    status = meta["status"]
+    if status not in ("executed", "blocked"):
+        raise ValueError("Unknown task status")
+    if status == "executed" and any(records[d]["status"] != "executed" for d in task.get("depends_on", [])):
+        raise ValueError("Executed task has blocked dependency")
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,63}",key) or meta["file"] != key+".json":
+        raise ValueError("Invalid artifact path")
+    p = output/meta["file"]
+    if p.is_symlink() or digest(p) != meta["sha256"]:
+        raise ValueError("Task checksum mismatch: "+key)
+    record = json.loads(p.read_text())
+    if record["status"] != status:
+        raise ValueError("Task status mismatch")
+    if status == "executed" and (record.get("kind") != task.get("kind") or not isinstance(record.get("result"), dict)):
+        raise ValueError("Task result does not match plan")
 
 def run(plan_path, output, resume=False):
     plan_path, output = Path(plan_path), Path(output)
@@ -96,16 +115,7 @@ def run(plan_path, output, resume=False):
         records=state["tasks"]
         if set(records)!=set(ids[:len(records)]): raise ValueError("Invalid checkpoint prefix")
         for t in tasks[:len(records)]:
-            meta=records[t["id"]]
-            path=output/(t["id"]+".json")
-            if path.is_symlink() or meta["file"]!=path.name or digest(path)!=meta["sha256"]:
-                raise ValueError("Checkpoint artifact checksum mismatch")
-            record=json.loads(path.read_text())
-            if record["status"]!=meta["status"] or record["status"] not in ("executed","blocked"):
-                raise ValueError("Checkpoint status mismatch")
-            if record["status"]=="executed":
-                if record.get("kind")!=t.get("kind") or not isinstance(record.get("result"),dict) or any(records[d]["status"]!="executed" for d in t.get("depends_on",[])):
-                    raise ValueError("Invalid checkpoint result")
+            verify_artifact(output,t,records)
     else:
         output.mkdir(parents=True, exist_ok=False)
         (output/"plan.json").write_bytes(raw)
@@ -115,8 +125,6 @@ def run(plan_path, output, resume=False):
         key = t["id"]
         if key in records: continue
         deps = t.get("depends_on", [])
-        if not isinstance(deps, list) or any(d not in records for d in deps):
-            raise ValueError("Dependencies must refer to earlier tasks")
         if any(records[d]["status"] != "executed" for d in deps):
             record = {"status":"blocked", "reason":"Dependency not executed"}
         else:
@@ -124,10 +132,7 @@ def run(plan_path, output, resume=False):
                 kind = t["kind"]
                 if kind in ("regression","model_search","adaptive_search","experiment","experiment_tree"):
                     source=source_path(plan_path,t["csv"])
-                    before=digest(source)
-                    if before!=inputs[key]: raise ValueError("Input changed since preflight")
-                    X,y=read_csv(source,t["target"],t["features"])
-                    if digest(source)!=before: raise ValueError("Input changed during read")
+                    X,y,before=read_checked(source,t["target"],t["features"],inputs[key])
                     mode,seed=t.get("mode","chronological"),t.get("seed",42)
                     if kind=="regression":
                         result=evaluate(X,y,mode,seed)
@@ -145,34 +150,30 @@ def run(plan_path, output, resume=False):
                     if hashlib.sha256(raw_series).hexdigest()!=inputs[key]: raise ValueError("Input changed since preflight")
                     _,values=read_series(raw_series,t["time"],t["target"])
                     result=forecast_search(values,t["train"],t["validation"],t.get("horizons",[1,3,6]),t.get("lags",[2,4,8]))
-                    result.update(input_sha256=hashlib.sha256(raw_series).hexdigest())
+                    result.update(input_sha256=inputs[key])
                 elif kind == "lp_certificate":
                     result = certify(t["spec"])
                     if not result["certified"]:
                         raise ValueError("LP optimality certificate failed")
-                elif kind == "nonlinear":
-                    result=nonlinear_solve(t["spec"])
-                elif kind == "reasoning":
-                    result=reasoning_check(t["spec"])
-                elif kind == "lunar":
-                    result=lunar_analyze(**t["spec"])
                 elif kind == "fan_dataset":
                     raw_data=source_path(plan_path,t["csv"]).read_bytes()
                     if hashlib.sha256(raw_data).hexdigest()!=inputs[key]:
                         raise ValueError("Input changed since preflight")
                     result=fan_dataset(raw_data)
-                elif kind == "fan_votes":
-                    result=fan_infer(**t["spec"])
-                elif kind == "battery":
-                    result=battery_analyze(**t["spec"])
-                elif kind == "decision":
-                    result = analyze(**t["spec"])
                 elif kind == "solver":
                     result = dispatch(t["proposal"])
                     if not result["review"]["passed"]:
                         raise ValueError("Numerical review failed")
                 else:
-                    raise ValueError("Unsupported task kind")
+                    positional = {"nonlinear": nonlinear_solve, "reasoning": reasoning_check}
+                    keyword = {"lunar": lunar_analyze, "fan_votes": fan_infer,
+                               "battery": battery_analyze, "decision": analyze}
+                    if kind in positional:
+                        result = positional[kind](t["spec"])
+                    elif kind in keyword:
+                        result = keyword[kind](**t["spec"])
+                    else:
+                        raise ValueError("Unsupported task kind")
                 # Reject nonfinite or nonserializable results before marking success.
                 json.dumps(result,allow_nan=False)
                 record = {"status":"executed","kind":kind,"result":result}
@@ -197,22 +198,7 @@ def audit(output):
     if set(m["tasks"]) != {t["id"] for t in plan["tasks"]}:
         raise ValueError("Task inventory mismatch")
     for task in plan["tasks"]:
-        key = task["id"]
-        meta = m["tasks"][key]
-        if meta["status"] not in ("executed", "blocked"):
-            raise ValueError("Unknown task status")
-        if meta["status"] == "executed" and any(m["tasks"][d]["status"] != "executed" for d in task.get("depends_on", [])):
-            raise ValueError("Executed task has blocked dependency")
-        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,63}",key) or meta["file"] != key+".json":
-            raise ValueError("Invalid artifact path")
-        p=output/meta["file"]
-        if digest(p)!=meta["sha256"]:
-            raise ValueError("Task checksum mismatch: "+key)
-        record = json.loads(p.read_text())
-        if record["status"] != meta["status"]:
-            raise ValueError("Task status mismatch")
-        if meta["status"] == "executed" and (record.get("kind") != task.get("kind") or not isinstance(record.get("result"), dict)):
-            raise ValueError("Task result does not match plan")
+        verify_artifact(output,task,m["tasks"])
     expected="executed" if all(t["status"]=="executed" for t in m["tasks"].values()) else "blocked"
     if m["status"] != expected:
         raise ValueError("Manifest status mismatch")
