@@ -8,3 +8,7 @@ Run the bundled plan with `python -m scripts.pipeline run examples/modeling_expa
 - `fan_votes`: positive judge totals and zero-based eliminated index. For percentage-rule weeks, constrain nonnegative fan shares summing to one so the observed eliminated contestant has a lowest combined score. Coordinate-wise LP extrema give identification bounds, not confidence intervals. The representative mean of extreme witnesses is one feasible estimate, not a uniquely identified vote. Rank comparison is illustrative and does not model judges' saves. No claim of full official dataset evaluation.
 
 Sources: [2026 B](https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_MCM_Problem_B.pdf), [2026 C](https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_MCM_Problem_C.pdf).
+
+## Real-data replay
+
+Use the official C CSV with the fan_share_replay module, or a pipeline task with kind fan_dataset and csv set to a plan-relative filename. It uses total judge scores, filters seasons 3–27 and records excluded or infeasible weeks. Missing seasons remain visible. It does not establish that the input is authentic merely by hashing it; obtain the file from COMAP and verify provenance separately. The synthetic schema unit test is not a real-data experiment.

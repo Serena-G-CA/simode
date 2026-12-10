@@ -9,6 +9,7 @@ from scripts.nonlinear import solve as nonlinear_solve
 from scripts.reasoning import check as reasoning_check
 from scripts.lunar import analyze as lunar_analyze
 from scripts.fan_votes import infer as fan_infer
+from benchmarks.fan_share_replay import evaluate as fan_dataset
 from scripts.battery import analyze as battery_analyze
 from numpy.linalg import LinAlgError
 from pathlib import Path
@@ -172,6 +173,11 @@ def run(plan_path, output, resume=False):
                     result=reasoning_check(t["spec"])
                 elif kind == "lunar":
                     result=lunar_analyze(**t["spec"])
+                elif kind == "fan_dataset":
+                    raw_data=source_path(plan_path,t["csv"]).read_bytes()
+                    if hashlib.sha256(raw_data).hexdigest()!=inputs[key]:
+                        raise ValueError("Input changed since preflight")
+                    result=fan_dataset(raw_data)
                 elif kind == "fan_votes":
                     result=fan_infer(**t["spec"])
                 elif kind == "battery":

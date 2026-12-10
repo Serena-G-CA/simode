@@ -139,3 +139,11 @@ The pipeline now accepts bounded polynomial objectives and constraints, exact ra
 The 2026 B component compares continuous-flow elevator, rocket and hybrid scenarios, disruptions, water and emissions. Input costs, effective throughput and emissions are assumptions. The 2026 C component calculates LP identification bounds for fan shares in single-elimination percentage-rule weeks. It does not recover actual votes. The bundled score example is illustrative, not a full official-data evaluation. Studio can run and inspect these built-in examples.
 
 See [modeling extensions](references/modeling_extensions.md) for the schema and limitations.
+
+For original C data, the percentage-rule replay accepts the official CSV without redistributing it:
+
+```bash
+python -m benchmarks.fan_share_replay 2026_MCM_Problem_C_Data.csv --output fan-share-results.json
+```
+
+The result includes input hash, seasonal coverage, skipped and infeasible weeks, per-contestant identification bounds and rank-versus-percentage comparisons. No official-data performance is claimed until the original file is actually evaluated. The bounded multi-role agent can now also propose typed nonlinear optimization models.

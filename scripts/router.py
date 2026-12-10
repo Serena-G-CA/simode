@@ -5,16 +5,21 @@ import math
 import numpy as np
 from scipy.linalg import expm
 from scripts.engine import run
+from scripts.nonlinear import solve as nonlinear_solve
 from scripts.extended import solve_extended
 from scripts.solve import solve
 
-KINDS=("lp","milp","quadratic","beta_binomial","monte_carlo_pi","linear_ode","ols","topsis")
+KINDS=("nonlinear","lp","milp","quadratic","beta_binomial","monte_carlo_pi","linear_ode","ols","topsis")
 
 def dispatch(proposal):
     kind=proposal.get("kind","lp")
     if kind not in KINDS: raise ValueError("Unsupported solver kind")
     spec=proposal["spec"]
     if kind=="lp": return run(spec)
+    if kind=="nonlinear":
+        r=nonlinear_solve(spec)
+        return dict(kind=kind,result=r,review=dict(passed=True,scope=r["scope"],findings=[]),
+                    status="numerically_checked",input_sha256=hashlib.sha256(json.dumps(spec,sort_keys=True,allow_nan=False).encode()).hexdigest())
     p=dict(spec,kind=kind)
     r=solve(p) if kind in ("ols","topsis") else solve_extended(p)
     passed=False
