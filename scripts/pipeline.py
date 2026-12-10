@@ -22,9 +22,13 @@ def run(plan_path, output):
     tasks = plan["tasks"]
     if not isinstance(tasks, list) or not 1 <= len(tasks) <= 50:
         raise ValueError("Expected 1–50 tasks")
+    if any(not isinstance(t, dict) or "id" not in t for t in tasks):
+        raise ValueError("Each task must be an object with an ID")
     ids = [t["id"] for t in tasks]
     if any(not isinstance(k, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,63}", k) for k in ids) or len(set(ids)) != len(ids):
         raise ValueError("Task IDs must be unique safe identifiers")
+    if any(k.lower() in ("plan", "manifest") for k in ids) or len({k.lower() for k in ids}) != len(ids):
+        raise ValueError("Reserved or case-colliding task IDs")
     # Validate the complete dependency graph before creating any artifacts.
     seen = set()
     for task in tasks:
@@ -85,14 +89,23 @@ def audit(output):
     plan = json.loads((output/"plan.json").read_text())
     if set(m["tasks"]) != {t["id"] for t in plan["tasks"]}:
         raise ValueError("Task inventory mismatch")
-    for key,meta in m["tasks"].items():
+    for task in plan["tasks"]:
+        key = task["id"]
+        meta = m["tasks"][key]
+        if meta["status"] not in ("executed", "blocked"):
+            raise ValueError("Unknown task status")
+        if meta["status"] == "executed" and any(m["tasks"][d]["status"] != "executed" for d in task.get("depends_on", [])):
+            raise ValueError("Executed task has blocked dependency")
         if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,63}",key) or meta["file"] != key+".json":
             raise ValueError("Invalid artifact path")
         p=output/meta["file"]
         if digest(p)!=meta["sha256"]:
             raise ValueError("Task checksum mismatch: "+key)
-        if json.loads(p.read_text())["status"] != meta["status"]:
+        record = json.loads(p.read_text())
+        if record["status"] != meta["status"]:
             raise ValueError("Task status mismatch")
+        if meta["status"] == "executed" and (record.get("kind") != task.get("kind") or not isinstance(record.get("result"), dict)):
+            raise ValueError("Task result does not match plan")
     expected="executed" if all(t["status"]=="executed" for t in m["tasks"].values()) else "blocked"
     if m["status"] != expected:
         raise ValueError("Manifest status mismatch")
