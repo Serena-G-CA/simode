@@ -35,4 +35,4 @@ def search(X,y,train,validation,seed=42):
         means.append(float(dif[idx.ravel()[:n]].mean()))
     return dict(selected=k,alpha=a,validation=[dict(model=m,alpha=t,mae=s) for (m,t),s in zip(candidates,scores)],
                 test_mae=float(errors.mean()),baseline_mae=float(base.mean()),paired_delta_interval=np.quantile(means,[.025,.975]).tolist(),
-                predictions=p.tolist(),split=[train,validation,n],scope="Chronological holdout; assumes predictors available at prediction time. Bootstrap is exploratory.")
+                predictions=p.tolist(),actual=y[cut:].tolist(),baseline_predictions=baseline.tolist(),split=[train,validation,n],scope="Chronological holdout; assumes predictors available at prediction time. Bootstrap is exploratory.")

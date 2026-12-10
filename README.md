@@ -89,3 +89,13 @@ SIMODE is an independent implementation inspired by the public workflow descript
 ## Modeling workspace
 
 Run a local interactive regression search and inspect run manifests with [SIMODE Studio](studio.py). See the [workspace guide](references/workspace.md) for installation, frozen contest-component replay, and evidence-linked manuscript drafts. These additions do not establish full autonomous contest performance.
+
+### Reproducible modeling-to-manuscript example
+
+```bash
+python -m scripts.pipeline run examples/closed_loop.json runs/closed-loop
+python -m scripts.pipeline audit runs/closed-loop
+python -m scripts.contest_report runs/closed-loop examples/closed_loop_outline.json runs/manuscript --pdf
+```
+
+The synthetic example connects validation-driven regression and a separate LP with a floating-point primal/dual optimality certificate to an evidence-linked manuscript. PDF compilation requires pdflatex. It does not constitute a complete MCM contest solution.

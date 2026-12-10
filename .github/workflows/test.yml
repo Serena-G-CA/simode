@@ -21,6 +21,9 @@ jobs:
       - run: python -m scripts.pipeline run examples/end_to_end.json runs/smoke
       - run: python -m scripts.pipeline audit runs/smoke
       - run: python -m scripts.paper runs/smoke runs/paper
+      - run: python -m scripts.pipeline run examples/closed_loop.json runs/closed-loop
+      - run: python -m scripts.pipeline audit runs/closed-loop
+      - run: python -m scripts.contest_report runs/closed-loop examples/closed_loop_outline.json runs/manuscript
       - uses: actions/upload-artifact@v4
         with:
           name: smoke-python-${{ matrix.python }}

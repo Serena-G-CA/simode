@@ -1,0 +1,16 @@
+{
+  "problem": "Demonstration of demand prediction and a separate allocation problem on synthetic inputs.",
+  "assumptions": "Rows are ordered chronologically and predictors are available at prediction time. Allocation coefficients are illustrative, not estimated from forecasts.",
+  "notation": "x and y are nonnegative allocation quantities.",
+  "derivation": "Maximize 3x + 2y subject to x + y at most 4 and x at most 2. Compare regression models by validation MAE.",
+  "limitations": "Synthetic demonstration only; no contest outcome or empirical generalization is claimed.",
+  "references": "Local synthetic dataset and explicit example specification.",
+  "questions": {
+    "Demand prediction": [
+      "demand"
+    ],
+    "Allocation optimum": [
+      "allocation"
+    ]
+  }
+}

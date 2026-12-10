@@ -1,0 +1,48 @@
+{
+  "tasks": [
+    {
+      "id": "demand",
+      "kind": "model_search",
+      "csv": "demand_synthetic.csv",
+      "target": "demand",
+      "features": [
+        "period",
+        "capacity"
+      ],
+      "train": 30,
+      "validation": 10
+    },
+    {
+      "id": "allocation",
+      "kind": "lp_certificate",
+      "spec": {
+        "variables": [
+          "x",
+          "y"
+        ],
+        "objective": {
+          "x": 3,
+          "y": 2
+        },
+        "sense": "max",
+        "constraints": [
+          {
+            "coefficients": {
+              "x": 1,
+              "y": 1
+            },
+            "relation": "<=",
+            "rhs": 4
+          },
+          {
+            "coefficients": {
+              "x": 1
+            },
+            "relation": "<=",
+            "rhs": 2
+          }
+        ]
+      }
+    }
+  ]
+}

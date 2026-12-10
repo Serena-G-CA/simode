@@ -7,6 +7,8 @@ from pathlib import Path
 from scripts.data_engine import read_csv, evaluate
 from scripts.scenario import analyze
 from scripts.router import dispatch
+from scripts.model_search import search
+from scripts.certificate import certify
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -59,6 +61,18 @@ def run(plan_path, output):
                         raise ValueError("Input changed during read")
                     result = evaluate(X,y,t.get("mode","chronological"),t.get("seed",42))
                     result.update(input_sha256=before,features=t["features"],target=t["target"])
+                elif kind == "model_search":
+                    source = (plan_path.parent / t["csv"]).resolve()
+                    before = digest(source)
+                    X,y = read_csv(source,t["target"],t["features"])
+                    if digest(source) != before:
+                        raise ValueError("Input changed during read")
+                    result = search(X,y,t["train"],t["validation"],t.get("seed",42))
+                    result.update(input_sha256=before,target=t["target"],features=t["features"])
+                elif kind == "lp_certificate":
+                    result = certify(t["spec"])
+                    if not result["certified"]:
+                        raise ValueError("LP optimality certificate failed")
                 elif kind == "decision":
                     result = analyze(**t["spec"])
                 elif kind == "solver":

@@ -1,10 +1,13 @@
 """Compile an evidence-linked contest manuscript draft; unresolved questions stay visible."""
+import argparse
 import json
+import shutil
+import subprocess
 from pathlib import Path
 from scripts.pipeline import audit
 from scripts.paper import tex
 
-def build(run, outline, output):
+def build(run, outline, output, compile_pdf=False):
     run,output=Path(run),Path(output)
     manifest=audit(run)
     sections=("problem","assumptions","notation","derivation","limitations","references")
@@ -27,7 +30,7 @@ def build(run, outline, output):
         lines.append(r"\subsection{"+tex(key)+"}")
         if record["status"]=="executed":
             v=record["result"]
-            for name in ("selected","test","baseline_test","scores","first_place_share","result","review"):
+            for name in ("selected","test","baseline_test","scores","first_place_share","test_mae","baseline_mae","paired_delta_interval","objective","duality_gap","certified","result","review"):
                 if name in v: lines.append(tex(name+": "+json.dumps(v[name],ensure_ascii=True)[:1200])+r"\par")
         else: lines.append("UNRESOLVED: "+tex(record.get("reason","Blocked")))
         lines.append("SHA-256: "+tex(meta["sha256"])+r"\par")
@@ -35,5 +38,25 @@ def build(run, outline, output):
     output.mkdir(parents=True,exist_ok=False)
     (output/"manuscript.tex").write_text("\n".join(lines),encoding="utf-8")
     status=dict(status="draft" if not blocked and manifest["status"]=="executed" else "incomplete",unresolved=blocked,compiled=False)
+    if compile_pdf:
+        engine=shutil.which("pdflatex")
+        status["pdf_status"]="compiler_unavailable"
+        if engine:
+            try:
+                proc=subprocess.run([engine,"-no-shell-escape","-interaction=nonstopmode","-halt-on-error","manuscript.tex"],cwd=output,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=60)
+                (output/"compile.log").write_bytes(proc.stdout)
+                status["compiled"]=proc.returncode==0 and (output/"manuscript.pdf").is_file()
+                status["pdf_status"]="compiled" if status["compiled"] else "failed"
+            except subprocess.TimeoutExpired:
+                status["pdf_status"]="timeout"
     (output/"delivery.json").write_text(json.dumps(status,indent=2))
     return status
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument("run",type=Path); p.add_argument("outline",type=Path); p.add_argument("output",type=Path)
+    p.add_argument("--pdf",action="store_true")
+    a=p.parse_args()
+    result=build(a.run,json.loads(a.outline.read_text()),a.output,a.pdf)
+    print(json.dumps(result,indent=2))
+    raise SystemExit(0 if result["status"]=="draft" and (not a.pdf or result["compiled"]) else 1)

@@ -31,7 +31,7 @@ if mode=="Model search":
                 result=st.session_state["result"]
                 st.caption("Most recent completed run; rerun after changing inputs.")
                 a,b=st.columns(2); a.metric("Test MAE",round(result["test_mae"],4)); b.metric("Baseline MAE",round(result["baseline_mae"],4))
-                st.dataframe(result["validation"]); st.line_chart(result["predictions"])
+                st.dataframe(result["validation"]); st.line_chart({"Observed":result["actual"],"Selected model":result["predictions"],"Mean baseline":result["baseline_predictions"]})
                 st.download_button("Export results",json.dumps(result,indent=2),"results.json","application/json")
         except (ValueError,TypeError,KeyError,UnicodeError) as exc: st.error(str(exc))
 else:
