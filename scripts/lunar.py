@@ -31,5 +31,26 @@ def analyze(mass_tonnes, population, elevator_capacity, rocket_launches_per_year
                            water_delivery_years=water/throughput,water_cost=water*unit_cost,
                            elevator_share=ef,rocket_share=rf)
         return out
-    return dict(nominal=scenarios(1,1),disrupted=scenarios(elevator_availability,rocket_success),
+    nominal=scenarios(1,1)
+    disrupted=scenarios(elevator_availability,rocket_success)
+    frontier=[]
+    er=elevator_capacity*elevator_availability
+    rr=rocket_launches_per_year*rocket_payload*rocket_success
+    if er+rr>0:
+        fastest=mass_tonnes/(er+rr)
+        for factor in (1.,1.1,1.25,1.5,2.,3.,5.):
+            deadline=fastest*factor
+            lo=max(0.,mass_tonnes-rr*deadline)
+            hi=min(mass_tonnes,er*deadline)
+            if lo>hi+1e-7*mass_tonnes: continue
+            lo=min(lo,hi)
+            # Linear cost/emissions attain minima at one of the interval endpoints.
+            for objective,e_cost,r_cost in (("cost",elevator_cost_per_tonne,rocket_cost_per_tonne),
+                                             ("emissions",elevator_emissions_per_tonne,rocket_emissions_per_tonne)):
+                e=hi if e_cost<r_cost else lo
+                r=mass_tonnes-e
+                frontier.append(dict(objective=objective,deadline_years=deadline,elevator_tonnes=e,rocket_tonnes=r,
+                                     cost=e*elevator_cost_per_tonne+r*rocket_cost_per_tonne,
+                                     emissions=e*elevator_emissions_per_tonne+r*rocket_emissions_per_tonne))
+    return dict(nominal=nominal,disrupted=disrupted,deadline_frontier=frontier,
                 scope="Continuous average-flow model, full-rate hybrid; no discrete launches, site selection, scheduling or empirical cost calibration. Elevator capacity is aggregate effective delivery capacity including the second leg. Costs and emissions per delivered tonne are assumptions.")

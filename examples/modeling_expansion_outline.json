@@ -1,0 +1,22 @@
+{
+  "problem": "Demonstrate four independent computational components. The B and C examples are illustrative, not complete contest solutions.",
+  "assumptions": "Bounded polynomial optimization, exact rational arithmetic, continuous logistics flows, and percentage-rule single elimination. Logistics cost, emissions and capacity interpretation are assumed.",
+  "notation": "x and y denote bounded decision variables. Lunar flows use tonnes and years. Fan shares sum to one.",
+  "derivation": "The nonlinear model minimizes x squared plus y squared subject to x plus y at least two. Polynomial identities use exact coefficient cancellation. Lunar shipment allocations are bounded by annual throughput times deadline. Fan identification uses a simplex and elimination inequalities.",
+  "limitations": "No global nonlinear certificate, empirical lunar engineering calibration, or observed fan votes. This document is not a competition submission.",
+  "references": "COMAP, 2026 MCM Problems B and C, official problem statements.",
+  "questions": {
+    "Constrained nonlinear example": [
+      "nonlinear"
+    ],
+    "Exact identity": [
+      "identity"
+    ],
+    "Lunar logistics scenario": [
+      "lunar"
+    ],
+    "Fan share identification": [
+      "votes"
+    ]
+  }
+}

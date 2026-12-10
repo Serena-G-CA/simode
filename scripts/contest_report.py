@@ -38,7 +38,23 @@ def build(run, outline, output, compile_pdf=False):
                 lines.extend([r"\begin{center}",r"\includegraphics[width=.9\linewidth]{"+filename+"}",r"\end{center}"])
             for horizon, metrics in v.get("horizons",{}).items():
                 lines.append(tex("Horizon "+horizon+": MAE "+format(metrics["test_mae"],".6g")+", baseline "+format(metrics["baseline_mae"],".6g"))+r"\par")
-            for name in ("variables","max_violation","verdict","checked_points","witness","difference","nominal","disrupted","fan_share","identification_bounds","percentage_bottom","rank_bottom","feasible_weeks","mean_identification_width","different_bottom_sets","full_season_inventory","selected","parameter","attempt_budget","evaluated_candidates","proposal_source","test","baseline_test","scores","first_place_share","test_mae","baseline_mae","paired_delta_interval","nominal_coverage","observed_coverage","interval_radius","scope","time_to_empty_hours","remaining_soc","energy_used_wh","sensitivity","objective","duality_gap","certified","result","review"):
+            if "identification_bounds" in v and "fan_share" in v:
+                lines.extend([r"\begin{center}\begin{tabular}{rrrr}\toprule",
+                              r"Index & Representative & Lower & Upper \\ \midrule"])
+                for i,(p,(lo,hi)) in enumerate(zip(v["fan_share"],v["identification_bounds"])):
+                    lines.append(f"{i+1} & {p:.4f} & {lo:.4f} & {hi:.4f} "+r"\\")
+                lines.extend([r"\bottomrule\end{tabular}\end{center}",
+                              "Identification bounds are not statistical confidence intervals."])
+            if "nominal" in v and "disrupted" in v:
+                for scenario in ("nominal","disrupted"):
+                    lines.extend([tex(scenario.title())+r"\par",r"\begin{center}\begin{tabular}{lrrr}\toprule",
+                                  r"Mode & Years & Cost & Emissions \\ \midrule"])
+                    for mode,row in v[scenario].items():
+                        if row["status"]=="feasible":
+                            lines.append(tex(mode)+f" & {row['years']:.3g} & {row['cost']:.3g} & {row['emissions']:.3g} "+r"\\")
+                        else: lines.append(tex(mode)+r" & Infeasible & -- & -- \\")
+                    lines.append(r"\bottomrule\end{tabular}\end{center}")
+            for name in ("variables","max_violation","verdict","checked_points","witness","difference","fan_share","percentage_bottom","rank_bottom","feasible_weeks","mean_identification_width","different_bottom_sets","full_season_inventory","selected","parameter","attempt_budget","evaluated_candidates","proposal_source","test","baseline_test","scores","first_place_share","test_mae","baseline_mae","paired_delta_interval","nominal_coverage","observed_coverage","interval_radius","scope","time_to_empty_hours","remaining_soc","energy_used_wh","sensitivity","objective","duality_gap","certified","result","review"):
                 if name in v: lines.append(tex(name+": "+json.dumps(v[name],ensure_ascii=True)[:1200])+r"\par")
         else: lines.append("UNRESOLVED: "+tex(record.get("reason","Blocked")))
         lines.append("SHA-256: "+tex(meta["sha256"])+r"\par")

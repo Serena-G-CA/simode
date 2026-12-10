@@ -51,16 +51,47 @@ elif mode=="Inspect manifest":
 else:
     from pathlib import Path
     import tempfile
+    import zipfile
     from scripts.pipeline import run, audit
+    from scripts.contest_report import build
     plan=Path(__file__).resolve().parent/"examples"/"modeling_expansion.json"
-    st.caption("Built-in nonlinear, reasoning and contest components; assumptions are illustrative.")
-    if st.button("Run audited example"):
-        with tempfile.TemporaryDirectory() as root:
-            out=Path(root)/"run"
-            run(plan,out)
-            m=audit(out)
-            st.session_state["example_results"]={k:json.loads((out/v["file"]).read_text()) for k,v in m["tasks"].items()}
+    outline_path=plan.with_name("modeling_expansion_outline.json")
+    st.caption("Edit bounded numeric models, execute an isolated local workspace, and export audited results. No external model calls.")
+    plan_text=st.text_area("Typed plan (JSON)",plan.read_text(),height=350)
+    outline_text=st.text_area("Optional manuscript outline (JSON)",outline_path.read_text(),height=200)
+    fingerprint=hashlib.sha256((plan_text+"\0"+outline_text).encode()).hexdigest()
+    if st.session_state.get("example_fingerprint")!=fingerprint:
+        st.session_state.pop("example_results",None)
+        st.session_state.pop("example_zip",None)
+    if st.button("Run and package"):
+        try:
+            if len(plan_text)>100000 or len(outline_text)>100000:
+                raise ValueError("Input exceeds 100 KB")
+            spec=json.loads(plan_text)
+            outline=json.loads(outline_text)
+            allowed={"nonlinear","reasoning","lunar","fan_votes","battery","lp_certificate","decision","solver"}
+            if not isinstance(spec.get("tasks"),list) or not 1<=len(spec["tasks"])<=10 or any(t.get("kind") not in allowed or "csv" in t for t in spec["tasks"]):
+                raise ValueError("Workspace allows 1–10 bounded numeric tasks, without external files")
+            with tempfile.TemporaryDirectory() as root:
+                root=Path(root); input_path=root/"plan.json"; input_path.write_text(plan_text)
+                out=root/"run"
+                run(input_path,out)
+                m=audit(out)
+                results={k:json.loads((out/v["file"]).read_text()) for k,v in m["tasks"].items()}
+                delivery=build(out,outline,root/"paper",compile_pdf=False)
+                archive=io.BytesIO()
+                with zipfile.ZipFile(archive,"w",zipfile.ZIP_DEFLATED) as z:
+                    for folder in (out,root/"paper"):
+                        for p in sorted(folder.iterdir()):
+                            if p.is_file(): z.write(p,p.relative_to(root))
+                st.session_state["example_results"]={"manifest":m,"tasks":results,"delivery":delivery}
+                st.session_state["example_zip"]=archive.getvalue()
+                st.session_state["example_fingerprint"]=fingerprint
+        except (ValueError,KeyError,TypeError,AttributeError,OSError,ArithmeticError) as exc:
+            st.error(str(exc))
     if "example_results" in st.session_state:
-        for key,value in st.session_state["example_results"].items():
+        result=st.session_state["example_results"]
+        st.write("Execution:",result["manifest"]["status"],"· Manuscript:",result["delivery"]["status"])
+        for key,value in result["tasks"].items():
             with st.expander(key,expanded=True): st.json(value)
-        st.download_button("Export example results",json.dumps(st.session_state["example_results"],indent=2),"modeling-results.json","application/json")
+        st.download_button("Export audited run and LaTeX source",st.session_state["example_zip"],"simode-workspace.zip","application/zip")

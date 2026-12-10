@@ -36,6 +36,8 @@ jobs:
         run: python -m scripts.contest_report runs/battery-case examples/mcm2026_a_outline.json runs/battery-paper --pdf
       - run: python -m scripts.pipeline run examples/modeling_expansion.json runs/modeling-expansion
       - run: python -m scripts.pipeline audit runs/modeling-expansion
+      - if: matrix.python == '3.12'
+        run: python -m scripts.contest_report runs/modeling-expansion examples/modeling_expansion_outline.json runs/expansion-paper --pdf
       - uses: actions/upload-artifact@v4
         with:
           name: smoke-python-${{ matrix.python }}

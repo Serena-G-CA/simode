@@ -147,3 +147,5 @@ python -m benchmarks.fan_share_replay 2026_MCM_Problem_C_Data.csv --output fan-s
 ```
 
 The result includes input hash, seasonal coverage, skipped and infeasible weeks, per-contestant identification bounds and rank-versus-percentage comparisons. No official-data performance is claimed until the original file is actually evaluated. The bounded multi-role agent can now also propose typed nonlinear optimization models.
+
+The lunar scenario also reports deadline-constrained minimum-cost and minimum-emissions allocations under the assumed continuous capacities. Studio supports editing bounded JSON plans, auditing results and exporting a ZIP containing run artifacts and a LaTeX manuscript draft. CI compiles the bundled expansion manuscript; the interactive export contains source only.

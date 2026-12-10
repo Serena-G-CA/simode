@@ -12,3 +12,5 @@ Sources: [2026 B](https://www.contest.comap.com/undergraduate/contests/mcm/conte
 ## Real-data replay
 
 Use the official C CSV with the fan_share_replay module, or a pipeline task with kind fan_dataset and csv set to a plan-relative filename. It uses total judge scores, filters seasons 3–27 and records excluded or infeasible weeks. Missing seasons remain visible. It does not establish that the input is authentic merely by hashing it; obtain the file from COMAP and verify provenance separately. The synthetic schema unit test is not a real-data experiment.
+
+The lunar deadline frontier uses the feasible interval for elevator tonnes at each deadline; the cost and emissions minima lie at interval endpoints. It is a discrete sweep of deadline values, not a claim of an exhaustive Pareto frontier. Studio accepts only bounded local numeric task kinds (no CSV paths or external model calls), and exports checked run files and a manuscript draft. The outline is editable and is not autonomously authored.
