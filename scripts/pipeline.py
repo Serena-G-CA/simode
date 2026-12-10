@@ -19,6 +19,7 @@ from scripts.router import dispatch
 from scripts.model_search import search
 from scripts.adaptive import search as adaptive_search
 from scripts.experiment import experiment
+from scripts.experiment_tree import search as tree_search
 from scripts.certificate import certify
 from scripts.forecast_search import evaluate as forecast_search
 from scripts.forecast import read_series
@@ -148,13 +149,14 @@ def run(plan_path, output, resume=False):
                         raise ValueError("Input changed during read")
                     result=adaptive_search(X,y,t["train"],t["validation"],t["calibration"],t.get("mode","chronological"),t.get("seed",42),t.get("coverage",.9))
                     result.update(input_sha256=before,target=t["target"],features=t["features"])
-                elif kind == "experiment":
+                elif kind in ("experiment", "experiment_tree"):
                     source=source_path(plan_path,t["csv"])
                     before=digest(source)
                     if before!=inputs[key]: raise ValueError("Input changed since preflight")
                     X,y=read_csv(source,t["target"],t["features"])
                     if digest(source)!=before: raise ValueError("Input changed during read")
-                    result=experiment(X,y,t["train"],t["validation"],t["calibration"],t.get("budget",8),t.get("coverage",.9))
+                    runner=tree_search if kind=="experiment_tree" else experiment
+                    result=runner(X,y,t["train"],t["validation"],t["calibration"],t.get("budget",48 if kind=="experiment_tree" else 8),t.get("coverage",.9))
                     result.update(input_sha256=before,target=t["target"],features=t["features"])
                 elif kind == "forecast_search":
                     source=source_path(plan_path,t["csv"])
