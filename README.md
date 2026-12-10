@@ -77,3 +77,11 @@ See [execution guide](references/execution.md) for the named LP compiler, indepe
 See [runtime guide](references/runtime.md) for model configuration, bounded repair, numerical methods and contest intake replay.
 
 The runtime now routes typed proposals to LP, MILP, quadratic optimization, beta-binomial inference, Monte Carlo pi estimation, linear ODE, OLS and TOPSIS. Forecasting remains a separate runner. Numerical checks are method-specific, not guarantees of scientific validity.
+
+## Tabular modeling
+
+```sh
+python -m scripts.data_engine observations.csv runs/tabular --target demand --features temperature population --mode chronological
+```
+
+Explicit numeric features, train-only median imputation and scaling, mean/OLS/ridge candidates, validation-only selection and untouched final holdout. Outputs include indexed predictions, input checksum, validation metrics, baseline comparison, median-replacement sensitivity and a vector PDF diagnostic. Use IID mode only for exchangeable observations; it adds a paired bootstrap interval for held-out MAE gain. Chronological mode assumes rows are ordered by time and does not itself verify predictor availability at prediction time. This is a regression component, not a complete MCM solution.
