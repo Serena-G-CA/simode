@@ -1,0 +1,33 @@
+{
+  "tasks": [
+    {
+      "id": "decision",
+      "kind": "decision",
+      "spec": {
+        "matrix": [
+          [
+            80,
+            15
+          ],
+          [
+            90,
+            22
+          ],
+          [
+            70,
+            10
+          ]
+        ],
+        "weights": [
+          0.6,
+          0.4
+        ],
+        "directions": [
+          "benefit",
+          "cost"
+        ],
+        "draws": 2000
+      }
+    }
+  ]
+}

@@ -89,3 +89,13 @@ Explicit numeric features, train-only median imputation and scaling, mean/OLS/ri
 ## Decision robustness
 
 Run `python -m scripts.scenario examples/scenario.json scenario-results.json` for weighted min-max utility ranking under seeded Dirichlet weight variation. First-place shares split ties; intervals describe the assumed weight distribution, not sampling uncertainty or calibrated outcome probabilities.
+
+## Multi-task execution and LaTeX delivery
+
+```sh
+python -m scripts.pipeline run examples/pipeline.json runs/decision
+python -m scripts.pipeline audit runs/decision
+python -m scripts.paper runs/decision runs/paper --pdf
+```
+
+The ordered plan accepts regression, decision and registered solver tasks. Dependencies block downstream execution on failure; they do not transfer data automatically. Each task produces a checksummed JSON artifact. The report exporter checks the manifest and writes a LaTeX results section with explicit limitations. Optional PDF compilation requires local pdflatex and records the actual compiler outcome. This is an audited results report, not a full contest manuscript. Checksums detect inconsistent artifacts, not malicious rewriting of the entire run.

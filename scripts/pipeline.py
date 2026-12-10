@@ -1,0 +1,103 @@
+"""Execute a frozen, typed multi-task modeling plan and deliver audited artifacts."""
+import argparse
+import hashlib
+import json
+import re
+from pathlib import Path
+from scripts.data_engine import read_csv, evaluate
+from scripts.scenario import analyze
+from scripts.router import dispatch
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+def save(path, obj):
+    with path.open("x", encoding="utf-8") as f:
+        json.dump(obj, f, indent=2, allow_nan=False)
+
+def run(plan_path, output):
+    plan_path, output = Path(plan_path), Path(output)
+    raw = plan_path.read_bytes()
+    plan = json.loads(raw)
+    tasks = plan["tasks"]
+    if not isinstance(tasks, list) or not 1 <= len(tasks) <= 50:
+        raise ValueError("Expected 1–50 tasks")
+    ids = [t["id"] for t in tasks]
+    if len(set(ids)) != len(ids) or any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,63}", k) for k in ids):
+        raise ValueError("Task IDs must be unique safe identifiers")
+    output.mkdir(parents=True, exist_ok=False)
+    (output/"plan.json").write_bytes(raw)
+    records = {}
+    for t in tasks:
+        key = t["id"]
+        deps = t.get("depends_on", [])
+        if not isinstance(deps, list) or any(d not in records for d in deps):
+            raise ValueError("Dependencies must refer to earlier tasks")
+        if any(records[d]["status"] != "executed" for d in deps):
+            record = {"status":"blocked", "reason":"Dependency not executed"}
+        else:
+            try:
+                kind = t["kind"]
+                if kind == "regression":
+                    source = (plan_path.parent / t["csv"]).resolve()
+                    before = digest(source)
+                    X,y = read_csv(source,t["target"],t["features"])
+                    if digest(source) != before:
+                        raise ValueError("Input changed during read")
+                    result = evaluate(X,y,t.get("mode","chronological"),t.get("seed",42))
+                    result.update(input_sha256=before,features=t["features"],target=t["target"])
+                elif kind == "decision":
+                    result = analyze(**t["spec"])
+                elif kind == "solver":
+                    result = dispatch(t["proposal"])
+                    if not result["review"]["passed"]:
+                        raise ValueError("Numerical review failed")
+                else:
+                    raise ValueError("Unsupported task kind")
+                # Reject nonfinite or nonserializable results before marking success.
+                json.dumps(result,allow_nan=False)
+                record = {"status":"executed","kind":kind,"result":result}
+            except (ValueError, TypeError, KeyError, OSError, ArithmeticError) as e:
+                record = {"status":"blocked","reason":str(e)}
+        path = output/(key+".json")
+        save(path,record)
+        records[key] = dict(status=record["status"], file=path.name, sha256=digest(path))
+    manifest = dict(plan_sha256=hashlib.sha256(raw).hexdigest(),tasks=records,
+                    status="executed" if all(r["status"]=="executed" for r in records.values()) else "blocked",
+                    scope="Execution status only; scientific assumptions and source fidelity require review.")
+    save(output/"manifest.json",manifest)
+    return manifest
+
+def audit(output):
+    output = Path(output)
+    m = json.loads((output/"manifest.json").read_text())
+    if digest(output/"plan.json") != m["plan_sha256"]:
+        raise ValueError("Plan checksum mismatch")
+    plan = json.loads((output/"plan.json").read_text())
+    if set(m["tasks"]) != {t["id"] for t in plan["tasks"]}:
+        raise ValueError("Task inventory mismatch")
+    for key,meta in m["tasks"].items():
+        if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,63}",key) or meta["file"] != key+".json":
+            raise ValueError("Invalid artifact path")
+        p=output/meta["file"]
+        if digest(p)!=meta["sha256"]:
+            raise ValueError("Task checksum mismatch: "+key)
+        if json.loads(p.read_text())["status"] != meta["status"]:
+            raise ValueError("Task status mismatch")
+    expected="executed" if all(t["status"]=="executed" for t in m["tasks"].values()) else "blocked"
+    if m["status"] != expected:
+        raise ValueError("Manifest status mismatch")
+    return m
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    sub=p.add_subparsers(dest="command",required=True)
+    r=sub.add_parser("run"); r.add_argument("plan",type=Path); r.add_argument("output",type=Path)
+    a=sub.add_parser("audit"); a.add_argument("output",type=Path)
+    args=p.parse_args()
+    result=run(args.plan,args.output) if args.command=="run" else audit(args.output)
+    print(json.dumps(result,indent=2))
+    return 0 if result["status"]=="executed" else 1
+
+if __name__=="__main__":
+    raise SystemExit(main())

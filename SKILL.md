@@ -21,3 +21,5 @@ For explicit task proposals, run `python -m scripts.plan propose` and review eve
 For named linear programs, translate source constraints into examples/named_lp.json format, then run python -m scripts.engine. Treat failed review as blocked and preserve each revision. See references/execution.md.
 
 Use the bounded API runtime and extended solvers described in references/runtime.md. Obtain consent before transmitting private problem data to external models. Treat model review as advisory.
+
+For numeric tabular regression use `scripts.data_engine` with explicit predictors and a frozen split policy. For decision robustness use `scripts.scenario` with explicit benefit/cost directions and justified weight uncertainty. For multiple computational tasks, freeze an ordered JSON plan and run `python -m scripts.pipeline run PLAN OUTPUT`. Dependencies enforce execution order and failure propagation, not automatic data transfer. Run `python -m scripts.pipeline audit OUTPUT` before delivering a results report using `python -m scripts.paper OUTPUT PAPER_DIR`. Inspect assumptions and all blocked tasks; a checksum audit is not proof of scientific correctness.
