@@ -1,0 +1,28 @@
+name: Independent contest component benchmark
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'benchmarks/contest_score.py'
+      - '.github/workflows/contest-benchmark.yml'
+permissions:
+  contents: read
+jobs:
+  official-c:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy scipy
+      - run: |
+          curl --fail --location --retry 2 --max-time 120 https://contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_MCM_Problem_C_Data.csv -o /tmp/official.csv
+          python -m benchmarks.contest_score /tmp/official.csv results/official-c
+          cat results/official-c/scores.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: official-c-independent-scores
+          path: results/official-c/
+          if-no-files-found: error
