@@ -118,3 +118,7 @@ The pipeline supports `forecast_search`: direct multi-horizon rolling-origin pre
 ### Adaptive regression
 
 The `adaptive_search` pipeline task adds bounded candidate selection (linear, ridge, polynomial, feature interactions, robust Huber regression and nearest neighbors), train-only missing-value handling, and a separate calibration split. The held-out test is not used for model selection or calibration. IID intervals require exchangeability; chronological intervals are descriptive. See [the configuration guide](references/adaptive.md).
+
+### Experiment loop
+
+Run budgeted candidate experiments with validation feedback, rejected-proposal logging, and a sealed calibration/test split. The default is a fixed offline schedule; optional external model proposals use only validation summaries. See [experiment guide](references/experiment.md).
