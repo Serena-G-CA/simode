@@ -4,11 +4,11 @@ Only training and validation data are available during proposal and selection.
 Chronological intervals are descriptive, not distribution-free guarantees.
 """
 import argparse
-import hashlib
 import json
 import math
 from pathlib import Path
 import numpy as np
+from scripts.adaptive import calibrated_results
 
 OPS=("linear","square","abs","logabs","hinge","sin","cos","product")
 MAX_TERMS=16
@@ -203,25 +203,21 @@ def search(X,y,train,validation,calibration,budget=48,coverage=.9,proposer=None,
     terms=normalize(winner["terms"],width)
     # Freeze selection before accessing calibration or test labels.
     pc=_predict(X[:cut],y[:cut],X[cut:end],terms,alpha)
-    radius=float(np.sort(abs(pc-y[cut:end]))[math.ceil((calibration+1)*coverage)-1])
     pred=_predict(X[:cut],y[:cut],X[end:],terms,alpha)
     baseline_pred=np.full(len(pred),float(y[:cut].mean()))
-    actual=y[end:]; lo=pred-radius; hi=pred+radius
-    if not np.isfinite(np.r_[radius,lo,hi]).all(): raise ValueError("Nonfinite interval")
+    actual=y[end:]
     return dict(selected=winner["id"],selected_terms=winner["terms"],validation_mae=winner["validation_mae"],
                 nodes=nodes,attempts=history,attempt_budget=budget,proposal_source="external" if proposer else "offline_tree",
                 policy="external" if proposer else policy, selected_alpha=alpha,
                 budget_used=len(history), rejected_proposals=sum(h["status"]=="rejected" for h in history),
                 failed_candidates=sum(n["status"]=="failed" for n in nodes),
                 evaluated_candidates=sum(n["status"]=="evaluated" for n in nodes)-1,
-                split=[train,validation,calibration,len(actual)],test_mae=_mae(pred,actual),
-                baseline_mae=_mae(baseline_pred,actual),predictions=pred.tolist(),actual=actual.tolist(),
-                baseline_predictions=baseline_pred.tolist(),lower=lo.tolist(),upper=hi.tolist(),
-                interval_radius=radius,nominal_coverage=coverage,observed_coverage=float(np.mean((lo<=actual)&(actual<=hi))),
+                split=[train,validation,calibration,len(actual)],
+                **calibrated_results(pc,y[cut:end],pred,actual,baseline_pred,coverage),
                 scope="Bounded compositional regression; chronological residual intervals are descriptive. No open-ended code execution or scientific validity guarantee.")
 
 def main():
-    from scripts.data_engine import read_csv
+    from scripts.data_engine import read_checked
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("csv",type=Path); p.add_argument("output",type=Path)
     p.add_argument("--target",required=True); p.add_argument("--features",nargs="+",required=True)
@@ -229,15 +225,13 @@ def main():
     p.add_argument("--budget",type=int,default=48); p.add_argument("--agent",action="store_true")
     p.add_argument("--policy",choices=POLICIES,default="balanced_v2")
     a=p.parse_args()
-    raw=a.csv.read_bytes()
-    X,y=read_csv(a.csv,a.target,a.features)
-    if a.csv.read_bytes()!=raw: raise ValueError("Input changed during read")
+    X,y,before=read_checked(a.csv,a.target,a.features)
     client=None
     if a.agent:
         from scripts.runtime import Client
         client=Client("builder")
     result=search(X,y,a.train,a.validation,a.calibration,a.budget,proposer=client,policy=a.policy)
-    result.update(input_sha256=hashlib.sha256(raw).hexdigest(),target=a.target,features=a.features)
+    result.update(input_sha256=before,target=a.target,features=a.features)
     with a.output.open("x",encoding="utf-8") as f: json.dump(result,f,indent=2,allow_nan=False)
 
 if __name__=="__main__": main()

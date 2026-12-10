@@ -65,6 +65,27 @@ def _predict(X, y, T, family, parameter):
             coef = update
     return B@coef
 
+def calibrated_results(calibration_prediction, calibration_actual, prediction, actual, baseline, coverage):
+    """Shared residual interval and held-out reporting; call only after selection."""
+    residual = abs(calibration_prediction-calibration_actual)
+    rank = math.ceil((len(residual)+1)*coverage)
+    if not 1<=rank<=len(residual):
+        raise ValueError("Invalid calibration coverage")
+    radius = float(np.sort(residual)[rank-1])
+    lower, upper = prediction-radius, prediction+radius
+    with np.errstate(over="raise", invalid="raise"):
+        errors, base = abs(prediction-actual), abs(baseline-actual)
+        if not np.isfinite(np.r_[radius,lower,upper,errors,base]).all():
+            raise ValueError("Nonfinite interval or loss")
+        mae, base_mae = float(errors.mean()), float(base.mean())
+    if not math.isfinite(mae) or not math.isfinite(base_mae):
+        raise ValueError("Nonfinite loss")
+    return dict(test_mae=mae,baseline_mae=base_mae,predictions=prediction.tolist(),
+        actual=actual.tolist(),baseline_predictions=baseline.tolist(),lower=lower.tolist(),
+        upper=upper.tolist(),interval_radius=radius,nominal_coverage=coverage,
+        observed_coverage=float(np.mean((actual>=lower)&(actual<=upper))))
+
+
 def search(X, y, train, validation, calibration, mode="chronological", seed=42, coverage=.9):
     X, y = np.asarray(X,float), np.asarray(y,float)
     if X.ndim != 2 or y.shape != (len(X),) or not 1 <= X.shape[1] <= 40 or len(y)>5000:
@@ -107,17 +128,8 @@ def search(X, y, train, validation, calibration, mode="chronological", seed=42, 
     pc = checked(fit,ca,winner["model"],winner["alpha"])
     p = checked(fit,te,winner["model"],winner["alpha"])
     baseline = checked(fit,te,"mean",0)
-    residuals = abs(pc-y[ca])
-    radius = float(np.sort(residuals)[math.ceil((len(ca)+1)*coverage)-1])
-    lower,upper = p-radius,p+radius
-    error,base = abs(p-y[te]),abs(baseline-y[te])
-    if not np.isfinite(np.r_[radius,lower,upper,error,base]).all():
-        raise ValueError("Nonfinite interval or loss")
     return dict(selected=winner["model"],alpha=winner["alpha"],validation=records,
-        test_mae=float(error.mean()),baseline_mae=float(base.mean()),
-        predictions=p.tolist(),actual=y[te].tolist(),baseline_predictions=baseline.tolist(),
-        lower=lower.tolist(),upper=upper.tolist(),interval_radius=radius,
-        nominal_coverage=coverage,observed_coverage=float(np.mean((y[te]>=lower)&(y[te]<=upper))),
+        **calibrated_results(pc,y[ca],p,y[te],baseline,coverage),
         split_indices=dict(train=tr.tolist(),validation=va.tolist(),calibration=ca.tolist(),test=te.tolist()),
         mode=mode,seed=seed,scope=("Marginal split-conformal coverage requires exchangeability"
         if mode=="iid" else "Chronological residual intervals are descriptive; no distribution-free coverage guarantee"))

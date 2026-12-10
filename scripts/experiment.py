@@ -1,12 +1,11 @@
 """Budgeted experiment loop: typed candidate proposals, validation feedback, sealed test."""
 import argparse
-import hashlib
 import json
 import math
 from pathlib import Path
 import numpy as np
-from scripts.adaptive import _predict
-from scripts.data_engine import read_csv
+from scripts.adaptive import _predict, calibrated_results
+from scripts.data_engine import read_checked
 
 GRID = (
     ("linear", 0), ("linear", .01), ("linear", 1), ("linear", 100),
@@ -76,18 +75,11 @@ def experiment(X,y,train,validation,calibration,budget=8,coverage=.9,proposer=No
         history.append(record)
     # Freeze before accessing any calibration or test labels. No fallback based on test.
     pc=predict(cut,slice(cut,end),*best)
-    residuals=abs(pc-y[cut:end])
-    radius=float(np.sort(residuals)[math.ceil((calibration+1)*coverage)-1])
     p=predict(cut,slice(end,None),*best)
     baseline=predict(cut,slice(end,None),"mean",0)
-    lo,hi=p-radius,p+radius
     actual=y[end:]
-    if not np.isfinite(np.r_[radius,lo,hi]).all(): raise ValueError("Nonfinite intervals")
     return dict(selected=best[0],parameter=best[1],validation_mae=best_score,
-        baseline_validation_mae=mean,test_mae=score(p,actual),baseline_mae=score(baseline,actual),
-        predictions=p.tolist(),actual=actual.tolist(),baseline_predictions=baseline.tolist(),
-        lower=lo.tolist(),upper=hi.tolist(),interval_radius=radius,nominal_coverage=coverage,
-        observed_coverage=float(np.mean((lo<=actual)&(actual<=hi))),
+        baseline_validation_mae=mean,**calibrated_results(pc,y[cut:end],p,actual,baseline,coverage),
         attempts=history,attempt_budget=budget,evaluated_candidates=sum(r["status"]=="evaluated" for r in history),
         split=[train,validation,calibration,len(actual)],proposal_source="external" if proposer else "fixed_grid",
         scope="Chronological experiment; residual intervals are descriptive. No guarantee of future coverage.")
@@ -101,15 +93,13 @@ def main():
     parser.add_argument("--budget",type=int,default=8)
     parser.add_argument("--agent",action="store_true",help="Opt in to sending validation summaries to configured builder")
     a=parser.parse_args()
-    raw=a.csv.read_bytes()
-    X,y=read_csv(a.csv,a.target,a.features)
-    if a.csv.read_bytes()!=raw: raise ValueError("Input changed")
+    X,y,before=read_checked(a.csv,a.target,a.features)
     client=None
     if a.agent:
         from scripts.runtime import Client
         client=Client("builder")
     r=experiment(X,y,a.train,a.validation,a.calibration,a.budget,proposer=client)
-    r.update(input_sha256=hashlib.sha256(raw).hexdigest(),target=a.target,features=a.features)
+    r.update(input_sha256=before,target=a.target,features=a.features)
     with a.output.open("x",encoding="utf-8") as f: json.dump(r,f,indent=2,allow_nan=False)
 if __name__=="__main__":
     main()
