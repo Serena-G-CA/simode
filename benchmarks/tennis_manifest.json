@@ -1,0 +1,10 @@
+{
+  "case": "2024-C-tennis",
+  "data": "Wimbledon_featured_matches.csv",
+  "sha256": "b1788d0ea169b65629b0e9fb0f91d007507b306e404507bbf90bd5f700a3c229",
+  "held_out": [
+    "2023-wimbledon-1601",
+    "2023-wimbledon-1602",
+    "2023-wimbledon-1701"
+  ]
+}

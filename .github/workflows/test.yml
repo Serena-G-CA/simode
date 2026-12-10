@@ -24,6 +24,10 @@ jobs:
       - run: python -m scripts.pipeline run examples/closed_loop.json runs/closed-loop
       - run: python -m scripts.pipeline audit runs/closed-loop
       - run: python -m scripts.contest_report runs/closed-loop examples/closed_loop_outline.json runs/manuscript
+      - if: matrix.python == '3.12'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends texlive-latex-base texlive-latex-recommended
+      - if: matrix.python == '3.12'
+        run: python -m scripts.contest_report runs/closed-loop examples/closed_loop_outline.json runs/manuscript-pdf --pdf
       - uses: actions/upload-artifact@v4
         with:
           name: smoke-python-${{ matrix.python }}

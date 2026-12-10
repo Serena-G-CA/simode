@@ -9,6 +9,8 @@ from scripts.scenario import analyze
 from scripts.router import dispatch
 from scripts.model_search import search
 from scripts.certificate import certify
+from scripts.forecast_search import evaluate as forecast_search
+from scripts.forecast import read_series
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -69,6 +71,12 @@ def run(plan_path, output):
                         raise ValueError("Input changed during read")
                     result = search(X,y,t["train"],t["validation"],t.get("seed",42))
                     result.update(input_sha256=before,target=t["target"],features=t["features"])
+                elif kind == "forecast_search":
+                    source=(plan_path.parent/t["csv"]).resolve()
+                    raw_series=source.read_bytes()
+                    _,values=read_series(raw_series,t["time"],t["target"])
+                    result=forecast_search(values,t["train"],t["validation"],t.get("horizons",[1,3,6]),t.get("lags",[2,4,8]))
+                    result.update(input_sha256=hashlib.sha256(raw_series).hexdigest())
                 elif kind == "lp_certificate":
                     result = certify(t["spec"])
                     if not result["certified"]:

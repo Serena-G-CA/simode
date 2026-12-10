@@ -99,3 +99,7 @@ python -m scripts.contest_report runs/closed-loop examples/closed_loop_outline.j
 ```
 
 The synthetic example connects validation-driven regression and a separate LP with a floating-point primal/dual optimality certificate to an evidence-linked manuscript. PDF compilation requires pdflatex. It does not constitute a complete MCM contest solution.
+
+### Forecasting and publication checks
+
+The pipeline supports `forecast_search`: direct multi-horizon rolling-origin predictions with validation-only lag selection. Manuscripts include vector prediction figures when compatible audited artifacts are available. CI requests a real PDF compilation on Python 3.12. For the existing MCM tennis component, the [frozen manifest](benchmarks/tennis_manifest.json) identifies the required original data checksum and held-out matches; run `python -m benchmarks.contest_replay benchmarks/tennis_manifest.json DATA_ROOT`. The original data are not bundled.

@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 from scripts.pipeline import audit
 from scripts.paper import tex
+from scripts.figures import prediction_figure
 
 def build(run, outline, output, compile_pdf=False):
     run,output=Path(run),Path(output)
@@ -15,8 +16,9 @@ def build(run, outline, output, compile_pdf=False):
         if not isinstance(outline.get(s),str) or not outline[s].strip(): raise ValueError("Missing section: "+s)
     questions=outline.get("questions")
     if not isinstance(questions,dict) or not questions: raise ValueError("Provide question-to-task mapping")
-    lines=[r"\documentclass[11pt]{article}",r"\usepackage[margin=1in]{geometry}",r"\usepackage{amsmath,booktabs}",r"\begin{document}",r"\section*{Summary Sheet}",tex(outline["problem"])]
+    lines=[r"\documentclass[11pt]{article}",r"\usepackage[margin=1in]{geometry}",r"\usepackage{amsmath,booktabs,graphicx}",r"\begin{document}",r"\section*{Summary Sheet}",tex(outline["problem"])]
     blocked=[]
+    figures=[]
     for q,ids in questions.items():
         if not isinstance(ids,list) or not ids or any(i not in manifest["tasks"] for i in ids): raise ValueError("Invalid task mapping")
         ok=all(manifest["tasks"][i]["status"]=="executed" for i in ids)
@@ -30,12 +32,20 @@ def build(run, outline, output, compile_pdf=False):
         lines.append(r"\subsection{"+tex(key)+"}")
         if record["status"]=="executed":
             v=record["result"]
+            if all(k in v for k in ("actual","predictions","baseline_predictions")):
+                filename="figure-"+key+".pdf"
+                figures.append((v,filename))
+                lines.extend([r"\begin{center}",r"\includegraphics[width=.9\linewidth]{"+filename+"}",r"\end{center}"])
+            for horizon, metrics in v.get("horizons",{}).items():
+                lines.append(tex("Horizon "+horizon+": MAE "+format(metrics["test_mae"],".6g")+", baseline "+format(metrics["baseline_mae"],".6g"))+r"\par")
             for name in ("selected","test","baseline_test","scores","first_place_share","test_mae","baseline_mae","paired_delta_interval","objective","duality_gap","certified","result","review"):
                 if name in v: lines.append(tex(name+": "+json.dumps(v[name],ensure_ascii=True)[:1200])+r"\par")
         else: lines.append("UNRESOLVED: "+tex(record.get("reason","Blocked")))
         lines.append("SHA-256: "+tex(meta["sha256"])+r"\par")
     lines.extend([r"\section{Reproducibility}", "Run the archived plan and audit its manifest. Human verification of derivations, citations and contest rules is required.",r"\end{document}"])
     output.mkdir(parents=True,exist_ok=False)
+    for values,filename in figures:
+        prediction_figure(values,output/filename)
     (output/"manuscript.tex").write_text("\n".join(lines),encoding="utf-8")
     status=dict(status="draft" if not blocked and manifest["status"]=="executed" else "incomplete",unresolved=blocked,compiled=False)
     if compile_pdf:
