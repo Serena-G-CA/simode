@@ -23,8 +23,17 @@ def run(plan_path, output):
     if not isinstance(tasks, list) or not 1 <= len(tasks) <= 50:
         raise ValueError("Expected 1–50 tasks")
     ids = [t["id"] for t in tasks]
-    if len(set(ids)) != len(ids) or any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,63}", k) for k in ids):
+    if any(not isinstance(k, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,63}", k) for k in ids) or len(set(ids)) != len(ids):
         raise ValueError("Task IDs must be unique safe identifiers")
+    # Validate the complete dependency graph before creating any artifacts.
+    seen = set()
+    for task in tasks:
+        deps = task.get("depends_on", [])
+        if not isinstance(deps, list) or any(not isinstance(d, str) or d not in seen for d in deps):
+            raise ValueError("Dependencies must refer to earlier tasks")
+        if len(deps) != len(set(deps)):
+            raise ValueError("Duplicate dependencies")
+        seen.add(task["id"])
     output.mkdir(parents=True, exist_ok=False)
     (output/"plan.json").write_bytes(raw)
     records = {}
