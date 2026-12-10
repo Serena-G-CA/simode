@@ -3,7 +3,13 @@ import unittest
 from pathlib import Path
 from scripts.scientific_agent import run, contest_cases, statistics_cases, score
 from scripts.sandbox import ExecutionError
-from tests.test_stars_predict import fixture
+import math
+
+def fixture():
+    rows=['season,celebrity_name,results,week1_judge1_score']
+    for s in (1,2,3):
+        rows.extend([f'{s},A,Eliminated Week 1,4',f'{s},B,1st Place,8',f'{s},C,2nd Place,7'])
+    return ('\n'.join(rows)+'\n').encode()
 
 class Runner:
     def __init__(self): self.calls=[]
@@ -41,7 +47,7 @@ class ScientificTests(unittest.TestCase):
                 self.assertEqual(r["attempts"][0]["status"],"failed")
                 self.assertEqual(len(calls),2)
                 self.assertTrue((Path(d)/"run"/"selection.json").exists())
-                self.assertAlmostEqual(r["test_loss"],0 if kind!="statistics" else __import__("math").log(3),places=9)
+                self.assertAlmostEqual(r["test_loss"],0 if kind!="statistics" else math.log(3),places=9)
                 if kind=="statistics":
                     self.assertTrue(all("y" not in e for _,p in runner.calls for e in p["query"]))
     def test_reject_invalid_results(self):
