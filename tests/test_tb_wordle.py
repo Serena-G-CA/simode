@@ -6,7 +6,7 @@ from pathlib import Path
 import json
 import numpy as np
 from benchmarks.tb_wordle import run
-from benchmarks.tb_rescore import score,summarize
+from benchmarks.tb_rescore import score,summarize,feedback
 
 class TestWordle(unittest.TestCase):
     def test_chronological_freeze(self):
@@ -35,6 +35,14 @@ class TestWordle(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"Missing"):
                 summarize({"raw_panel_score":0,"scoreable_count":0,"effective_metric_count":1,
                            "b_eval":{"reward":0},"bo_eval":{"reward":0}})
+
+    def test_disagreeing_objectives(self):
+        diag={"holdout":{"baseline":{"mean_total_variation":.14},
+                         "selected":{"mean_total_variation":.11}}}
+        out=feedback(diag,{"delta":{"raw_panel_score":-.25}})
+        self.assertEqual(out["status"],"evaluation_disagreement")
+        self.assertAlmostEqual(out["holdout_tv_gain"],.03)
+        self.assertEqual(feedback(diag,{"delta":{"raw_panel_score":.2}})["status"],"both_improve")
 
 if __name__=="__main__":
     unittest.main()

@@ -27,6 +27,22 @@ def score(module,config,root):
     out["delta"]={k:out["selected"][k]-out["baseline"][k] for k in ("raw_panel_score","b_eval","bo_eval")}
     return out
 
+def feedback(diagnostics, report):
+    """Compare two distinct evaluation targets without using either to retune."""
+    h=diagnostics["holdout"]
+    gain=h["baseline"]["mean_total_variation"]-h["selected"]["mean_total_variation"]
+    external=report["delta"]["raw_panel_score"]
+    if not all(math.isfinite(v) for v in (gain,external)):
+        raise ValueError("Nonfinite comparison")
+    sign=lambda v: 1 if v>1e-12 else -1 if v< -1e-12 else 0
+    a,b=sign(gain),sign(external)
+    status=("both_improve" if a==b==1 else "both_degrade" if a==b==-1 else
+            "evaluation_disagreement" if a*b==-1 else "mixed_or_tied")
+    return {"status":status,"holdout_tv_gain":gain,"external_panel_gain":external,
+            "interpretation":"Different evaluation targets: observed held-out distributions versus a public paper-derived final numeric field.",
+            "action":"Archive the disagreement; preregister target-aligned metrics and evaluate on a new untouched task. Do not retune against the revealed reference."}
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name in ("scorer","config","submissions","output"):
@@ -37,6 +53,7 @@ def main():
     module=importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     report=score(module,json.loads(a.config.read_text()),a.submissions)
+    report["feedback"]=feedback(json.loads((a.submissions/"diagnostics.json").read_text()),report)
     report.update(upstream_commit=UPSTREAM,scorer_sha256=hashlib.sha256(a.scorer.read_bytes()).hexdigest(),
                   config_sha256=hashlib.sha256(a.config.read_bytes()).hexdigest(),
                   scope="Upstream local numerical rescoring only; not Harbor full verifier, Multi-O leaderboard, or complete contest evaluation.",

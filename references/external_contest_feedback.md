@@ -11,3 +11,7 @@ python -m benchmarks.tb_rescore local_scoring.py score_config.json results/wordl
 ```
 
 For full TB-MathModel evaluation use the original Harbor environment, verifier and resource limits, same model and budgets with and without SIMODE, multiple independent seeds, and hold out entire tasks for future tests. No reference values or paper reproductions are included here. The 18-task suite has not been executed.
+
+## Feedback gate
+
+Record the sign of the held-out distribution loss improvement and the sign of the upstream paper-panel improvement separately. Opposite signs produce `evaluation_disagreement`, not a general model-quality pass. This is a diagnostic rather than proof of the cause; archive the result and preregister target-aligned metrics on a new task. The frozen candidate specification is unchanged after scoring.
