@@ -19,3 +19,7 @@ Independent scoring: keep answer CSV (id,actual) outside the candidate workspace
 The scorer validates exact ID coverage and reports MAE/RMSE plus hashes. It does not enforce isolation, compute API cost, evaluate paper quality or provide an MM-Bench/TB-MathModeling integration. External comparison remains unmeasured.
 
 Design references: [LLM-MM-Agent](https://github.com/usail-hkust/LLM-MM-Agent), [AI Scientist v2](https://github.com/SakanaAI/AI-Scientist-v2). The implementation is independent and does not claim performance parity.
+
+## Search policy and workspace
+
+The default `balanced_v2` policy first explores a bounded linear path, then spreads the remaining budget over individual transforms and strong frontier nodes. Every evaluated or rejected proposal is charged to the same attempt budget. The 16-term limit accommodates full linear models for up to 16 predictors when the budget permits. The original `legacy_v1` policy is retained for the frozen public sunspot replay; that result is not a new held-out evaluation. Optional external proposals are still bounded and are not automatically validated for scientific relevance. Studio includes local compositional search and method-card retrieval. Runtime includes retrieved cards as advisory context; human review remains mandatory.

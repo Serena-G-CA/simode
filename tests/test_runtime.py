@@ -12,12 +12,14 @@ class RuntimeTests(unittest.TestCase):
         calls=[]
         def builder(*args):
             calls.append(1)
+            self.assertIn("method_cards",args[1])
+            self.assertTrue(any(c["implementation"]=="lp_certificate" for c in args[1]["method_cards"]))
             return {"spec":SPEC if len(calls)>1 else dict(SPEC,objective={"bad":1})}
         def reviewer(instruction,data):
             return {"approved":data["numerical"]["review"]["passed"],"findings":[]}
         with tempfile.TemporaryDirectory() as d:
             out=Path(d)/"run"
-            r=arena("maximize x subject to x <= 2.5",{"builder":builder,"math":reviewer,"stats":reviewer},out)
+            r=arena("linear programming: maximize x subject to x <= 2.5",{"builder":builder,"math":reviewer,"stats":reviewer},out)
             self.assertEqual(r["attempts"],2)
             self.assertEqual(r["status"],"candidate_reviewed")
             self.assertTrue((out/"01-numerical.json").exists())

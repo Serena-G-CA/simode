@@ -26,7 +26,7 @@ def run(raw):
     train,validation,calibration,test=158,55,30,55
     cut=train+validation
     assert len(y)==cut+calibration+test
-    r=search(X,y,train,validation,calibration,budget=96)
+    r=search(X,y,train,validation,calibration,budget=96,policy="legacy_v1")
     # Fixed ridge baseline; same fit rows as tree. Rolling one-step forecasts
     # assume preceding observed outcomes are available to all candidates.
     ridge=predict(fit(X[:cut],y[:cut],1.),X[-test:])
@@ -43,7 +43,7 @@ def run(raw):
     if not np.isclose(independent["scores"]["tree"]["mae"],r["test_mae"]):
         raise ValueError("Independent score mismatch")
     return dict(dataset_sha256=digest,split=[train,validation,calibration,test],
-                years_test=[ids[0],ids[-1]],budget=96,selected_terms=r["selected_terms"],
+                years_test=[ids[0],ids[-1]],budget=96,policy="legacy_v1",selected_terms=r["selected_terms"],
                 observed_coverage=r["observed_coverage"],evaluated_candidates=r["evaluated_candidates"],
                 independent=independent,scope="Public sunspots; rolling one-step component comparison, not a blind agent or full MCM evaluation.")
 
