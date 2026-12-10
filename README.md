@@ -51,11 +51,22 @@ See the [workflow guide](references/workflows.md) for commands, assumptions and 
 
 Annual sunspot series, 55 held-out years (1954–2008). Model selection uses a separate validation period. [Reference predictions and metrics](benchmarks/results/sunspots).
 
-### MCM 2024 · Problem C
+### MCM 2026 · Modeling examples
 
-A sequential tennis-point prediction replay covers 695 held-out points across the semifinals and final. Adding the previous-point feature slightly worsens pooled log loss. [Results and input checksum](benchmarks/tennis-results.json).
+The [official 2026 problems](https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/) are the current contest reference.
 
-These are component-level experiments, not full competition submissions or head-to-head agent benchmarks.
+| Problem | Example | Evidence |
+| --- | --- | --- |
+| A · Smartphone battery drain | [Continuous charge model](examples/mcm2026_a.py) | Illustrative constant-power scenarios |
+| C · Data With The Stars | [Judge-score elimination baseline](benchmarks/stars.py) | Requires original CSV; no measured result published |
+
+```bash
+python -m examples.mcm2026_a --output battery.json
+# Download the official Problem C CSV from COMAP first.
+python -m benchmarks.stars 2026_MCM_Problem_C_Data.csv --output stars.json
+```
+
+These are component examples, not full competition submissions or head-to-head agent benchmarks.
 
 ## Audited execution
 
@@ -102,4 +113,4 @@ The synthetic example connects validation-driven regression and a separate LP wi
 
 ### Forecasting and publication checks
 
-The pipeline supports `forecast_search`: direct multi-horizon rolling-origin predictions with validation-only lag selection. Manuscripts include vector prediction figures when compatible audited artifacts are available. CI requests a real PDF compilation on Python 3.12. For the existing MCM tennis component, the [frozen manifest](benchmarks/tennis_manifest.json) identifies the required original data checksum and held-out matches; run `python -m benchmarks.contest_replay benchmarks/tennis_manifest.json DATA_ROOT`. The original data are not bundled.
+The pipeline supports `forecast_search`: direct multi-horizon rolling-origin predictions with validation-only lag selection. Manuscripts include vector prediction figures when compatible audited artifacts are available. CI requests a real PDF compilation on Python 3.12. The current contest catalog is [MCM/ICM 2026](benchmarks/contest_manifest.json).

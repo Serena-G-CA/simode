@@ -1,23 +1,50 @@
 {
-  "source": "https://contest.comap.com/undergraduate/contests/mcm/previous-contests.php",
+  "source": "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/",
+  "year": 2026,
   "cases": [
     {
-      "id": "2023-C",
-      "brief": "2023/C.pdf",
+      "id": "2026-A",
+      "title": "Modeling Smartphone Battery Drain",
+      "brief": "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_MCM_Problem_A.pdf",
       "data": [],
-      "note": "Supply all original attachments and update data paths before running"
+      "status": "illustrative_component"
     },
     {
-      "id": "2024-C",
-      "brief": "2024/C.pdf",
+      "id": "2026-B",
+      "title": "Creating a Moon Colony Using a Space Elevator System",
+      "brief": "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_MCM_Problem_B.pdf",
       "data": [],
-      "note": "Supply all original attachments and update data paths before running"
+      "status": "catalog_only"
     },
     {
-      "id": "2025-C",
-      "brief": "2025/C.pdf",
+      "id": "2026-C",
+      "title": "Data With The Stars",
+      "brief": "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_MCM_Problem_C.pdf",
+      "data": [
+        "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_MCM_Problem_C_Data.csv"
+      ],
+      "status": "external_data_required"
+    },
+    {
+      "id": "2026-D",
+      "title": "Managing Sports for Success",
+      "brief": "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_ICM_Problem_D.pdf",
       "data": [],
-      "note": "Supply all original attachments and update data paths before running"
+      "status": "catalog_only"
+    },
+    {
+      "id": "2026-E",
+      "title": "Passive Solar Shading",
+      "brief": "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_ICM_Problem_E.pdf",
+      "data": [],
+      "status": "catalog_only"
+    },
+    {
+      "id": "2026-F",
+      "title": "To Gen-AI, or Not To Gen-AI (or how to Gen-AI)? That is the Question!",
+      "brief": "https://www.contest.comap.com/undergraduate/contests/mcm/contests/2026/problems/2026_ICM_Problem_F.pdf",
+      "data": [],
+      "status": "catalog_only"
     }
   ]
 }

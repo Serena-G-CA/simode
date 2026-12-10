@@ -1,9 +1,9 @@
-"""Frozen, offline contest-component replay with verified source bytes."""
+"""Replay the current contest component from checksum-verified local data."""
 import argparse
 import hashlib
 import json
 from pathlib import Path
-from benchmarks.tennis import evaluate
+from benchmarks.stars import evaluate
 
 def replay(manifest, root):
     root=Path(root).resolve()
@@ -11,9 +11,8 @@ def replay(manifest, root):
     if not path.is_relative_to(root): raise ValueError("Data path escapes root")
     raw=path.read_bytes()
     if hashlib.sha256(raw).hexdigest()!=manifest["sha256"]: raise ValueError("Dataset checksum mismatch")
-    if manifest["case"]!="2024-C-tennis": raise ValueError("Unsupported case")
-    result=evaluate(raw,set(manifest["held_out"]))
-    return dict(case=manifest["case"],scope="Component replay, not full contest score",result=result)
+    if manifest["case"]!="2026-C-stars": raise ValueError("Unsupported case")
+    return dict(case=manifest["case"],scope="Component replay, not full contest score",result=evaluate(raw,tuple(manifest["held_out"])))
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
