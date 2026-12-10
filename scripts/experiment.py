@@ -92,24 +92,31 @@ def experiment(X,y,train,validation,calibration,budget=8,coverage=.9,proposer=No
         split=[train,validation,calibration,len(actual)],proposal_source="external" if proposer else "fixed_grid",
         scope="Chronological experiment; residual intervals are descriptive. No guarantee of future coverage.")
 
-def main():
-    parser=argparse.ArgumentParser(description=__doc__)
+def run_cli(runner, description, budget, policies=()):
+    parser=argparse.ArgumentParser(description=description)
     parser.add_argument("csv",type=Path); parser.add_argument("output",type=Path)
     parser.add_argument("--target",required=True); parser.add_argument("--features",nargs="+",required=True)
     for name in ("train","validation","calibration"):
         parser.add_argument("--"+name,type=int,required=True)
-    parser.add_argument("--budget",type=int,default=8)
+    parser.add_argument("--budget",type=int,default=budget)
     parser.add_argument("--agent",action="store_true",help="Opt in to sending validation summaries to configured builder")
+    if policies:
+        parser.add_argument("--policy",choices=policies,default=policies[0])
     a=parser.parse_args()
     raw=a.csv.read_bytes()
     X,y=read_csv(a.csv,a.target,a.features)
-    if a.csv.read_bytes()!=raw: raise ValueError("Input changed")
+    if a.csv.read_bytes()!=raw: raise ValueError("Input changed during read")
     client=None
     if a.agent:
         from scripts.runtime import Client
         client=Client("builder")
-    r=experiment(X,y,a.train,a.validation,a.calibration,a.budget,proposer=client)
-    r.update(input_sha256=hashlib.sha256(raw).hexdigest(),target=a.target,features=a.features)
-    with a.output.open("x",encoding="utf-8") as f: json.dump(r,f,indent=2,allow_nan=False)
+    options={"policy":a.policy} if policies else {}
+    result=runner(X,y,a.train,a.validation,a.calibration,a.budget,proposer=client,**options)
+    result.update(input_sha256=hashlib.sha256(raw).hexdigest(),target=a.target,features=a.features)
+    with a.output.open("x",encoding="utf-8") as f: json.dump(result,f,indent=2,allow_nan=False)
+
+def main():
+    run_cli(experiment,__doc__,8)
+
 if __name__=="__main__":
     main()
