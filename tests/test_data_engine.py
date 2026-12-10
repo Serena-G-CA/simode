@@ -1,8 +1,30 @@
 import unittest
 import numpy as np
-from scripts.data_engine import evaluate,fit,predict
+from scripts.data_engine import evaluate,fit,predict,read_checked
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+import hashlib
 
 class DataEngineTests(unittest.TestCase):
+    def test_checked_csv(self):
+        with TemporaryDirectory() as d:
+            path=Path(d)/"data.csv"
+            path.write_text("x,y\n1,2\n3,4\n")
+            expected=hashlib.sha256(path.read_bytes()).hexdigest()
+            x,y,h=read_checked(path,"y",["x"],expected)
+            self.assertEqual(h,expected)
+            np.testing.assert_array_equal(x,[[1],[3]])
+            np.testing.assert_array_equal(y,[2,4])
+            with self.assertRaisesRegex(ValueError,"since preflight"):
+                read_checked(path,"y",["x"],"wrong")
+            def mutate(*args):
+                path.write_text("x,y\n1,9\n")
+                return x,y
+            with patch("scripts.data_engine.read_csv",side_effect=mutate):
+                with self.assertRaisesRegex(ValueError,"during read"):
+                    read_checked(path,"y",["x"],expected)
+
     def test_signal(self):
         rng=np.random.default_rng(8)
         X=rng.normal(size=(100,3))

@@ -8,11 +8,7 @@ from scripts.model_search import search
 from scripts.experiment_tree import search as tree_search
 from scripts.modeling_library import retrieve
 
-st.set_page_config(page_title="SIMODE Studio",layout="wide")
-st.title("SIMODE Studio")
-st.caption("Local modeling workspace · validation before test · no external model calls")
-mode=st.sidebar.radio("Workspace",["Model search","Method library","Inspect manifest","Modeling examples"])
-if mode=="Model search":
+def model_search_view():
     f=st.file_uploader("Numeric CSV",type=["csv"])
     if f:
         try:
@@ -63,12 +59,13 @@ if mode=="Model search":
                 st.line_chart({"Observed":result["actual"],"Selected model":result["predictions"],"Mean baseline":result["baseline_predictions"]})
                 st.download_button("Export results",json.dumps(result,indent=2),"results.json","application/json")
         except (ValueError,TypeError,KeyError,UnicodeError,ArithmeticError) as exc: st.error(str(exc))
-elif mode=="Method library":
+
+def method_library_view():
     query=st.text_area("Problem summary",placeholder="Integer scheduling under capacity constraints")
     if query.strip():
         try:
             results=retrieve(query)
-            if not results: st.info("No lexical matches. Try specific English modeling terms.")
+            if not results: st.info("No lexical matches. Try specific modeling terms in English or Chinese.")
             for card in results:
                 with st.expander(card["name"]+" · "+card["status"]):
                     st.write("Domain:",card["domain"])
@@ -76,7 +73,8 @@ elif mode=="Method library":
                     st.write("Verification:",card["verification"])
                     st.write("Implementation:",card["implementation"] or "Guidance only")
         except ValueError as exc: st.error(str(exc))
-elif mode=="Inspect manifest":
+
+def manifest_view():
     f=st.file_uploader("Run manifest",type=["json"])
     if f:
         try:
@@ -84,7 +82,7 @@ elif mode=="Inspect manifest":
             st.write(m["status"]); st.dataframe([dict(task=k,**v) for k,v in m["tasks"].items()])
         except (ValueError,TypeError,KeyError) as exc: st.error(str(exc))
 
-else:
+def examples_view():
     from pathlib import Path
     import tempfile
     import zipfile
@@ -131,3 +129,22 @@ else:
         for key,value in result["tasks"].items():
             with st.expander(key,expanded=True): st.json(value)
         st.download_button("Export audited run and LaTeX source",st.session_state["example_zip"],"simode-workspace.zip","application/zip")
+
+def main():
+    st.set_page_config(page_title="SIMODE Studio", page_icon="◈", layout="wide")
+    st.sidebar.title("SIMODE")
+    st.sidebar.caption("Research workspace / local")
+    views = {"Model search": model_search_view, "Method library": method_library_view,
+             "Inspect manifest": manifest_view, "Modeling examples": examples_view}
+    mode = st.sidebar.radio("Workspace", list(views))
+    st.sidebar.divider()
+    st.sidebar.caption("Typed models · frozen validation · audited artifacts")
+    st.title("SIMODE Studio")
+    st.caption("MATHEMATICAL MODELING / LOCAL WORKSPACE")
+    st.subheader(mode)
+    st.caption("No external model calls. Numerical evidence is not scientific approval.")
+    views[mode]()
+
+
+if __name__ == "__main__":
+    main()
