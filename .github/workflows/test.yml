@@ -38,6 +38,10 @@ jobs:
       - run: python -m scripts.pipeline audit runs/modeling-expansion
       - if: matrix.python == '3.12'
         run: python -m scripts.contest_report runs/modeling-expansion examples/modeling_expansion_outline.json runs/expansion-paper --pdf
+      - if: matrix.python == '3.12'
+        run: python -m pip install -r requirements-studio.txt
+      - if: matrix.python == '3.12'
+        run: python -m unittest tests/studio_smoke.py -v
       - uses: actions/upload-artifact@v4
         with:
           name: smoke-python-${{ matrix.python }}

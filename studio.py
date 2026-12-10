@@ -53,7 +53,9 @@ if mode=="Model search":
                 if tree:
                     st.caption(f"Evaluated {result['evaluated_candidates']} / {result['attempt_budget']} candidates. Intervals are descriptive.")
                     st.write("Selected terms",result["selected_terms"])
-                    st.dataframe(result["nodes"],use_container_width=True)
+                    st.dataframe([{"id":n["id"],"parent":n["parent"],"terms":json.dumps(n["terms"]),
+                                   "status":n["status"],"validation_mae":n.get("validation_mae"),
+                                   "reason":n.get("reason","")} for n in result["nodes"]],use_container_width=True)
                     # Parent identifiers show the search ancestry without introducing a graph dependency.
                     st.line_chart({"Validation MAE":[n.get("validation_mae") for n in result["nodes"]]})
                 else:

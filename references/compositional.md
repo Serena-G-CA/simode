@@ -23,3 +23,5 @@ Design references: [LLM-MM-Agent](https://github.com/usail-hkust/LLM-MM-Agent), 
 ## Search policy and workspace
 
 The default `balanced_v2` policy first explores a bounded linear path, then spreads the remaining budget over individual transforms and strong frontier nodes. Every evaluated or rejected proposal is charged to the same attempt budget. The 16-term limit accommodates full linear models for up to 16 predictors when the budget permits. The original `legacy_v1` policy is retained for the frozen public sunspot replay; that result is not a new held-out evaluation. Optional external proposals are still bounded and are not automatically validated for scientific relevance. Studio includes local compositional search and method-card retrieval. Runtime includes retrieved cards as advisory context; human review remains mandatory.
+
+The optional Streamlit smoke checks exercise the local page routes and method-card lookup in CI. They do not establish browser usability or full interactive end-to-end coverage.
