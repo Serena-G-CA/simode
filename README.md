@@ -177,3 +177,7 @@ The optional [Docker code loop](references/code_execution.md) allows a configure
 ### Season-held-out elimination prediction (2026 C)
 
 The [predictive replay](references/stars_prediction.md) fits conditional elimination probabilities, chooses regularization on development seasons, and freezes held-out evaluation. It complements the retrospective fan-share identification module. A manual workflow downloads the official CSV and archives the numerical results; no real-data scores are claimed before successful execution.
+
+### Source-linked mathematical formulation
+
+The [formulation compiler](references/formulation.md) checks polynomial dimensions and source-quote presence, derives exact rational gradients, Hessians and constraint Jacobians, and runs bounded numerical optimization. Optional builder feedback repairs rejected formulations; local feasibility is not proof of global optimality or source fidelity.

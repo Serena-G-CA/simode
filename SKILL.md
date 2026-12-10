@@ -37,3 +37,5 @@ For the official MCM 2026 C data, use `python -m benchmarks.fan_share_replay INP
 Retrieve candidate method cards with `python -m scripts.modeling_library "PROBLEM SUMMARY"`; verify prerequisites against the source. Use `experiment_tree` for bounded feature composition and validation-guided branching. Keep answer keys outside the agent workspace and score predictions with `benchmarks.heldout`. See references/compositional.md. Guidance-only cards need independently implemented and reviewed methods.
 
 For unsupported numeric regression methods, the optional Docker code loop in references/code_execution.md can propose and repair source. Require explicit user consent, a trusted disposable execution environment, and frozen data splits. Never execute generated code on the host. Inspect source and test protocol before citing results.
+
+For bounded polynomial formulations with explicit units and provenance, use scripts.formulation as described in references/formulation.md. Inspect exact derivatives and dimension checks, and repair structural inconsistencies within a fixed budget. Do not mistake quote presence or local feasibility for scientific validation.
