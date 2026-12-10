@@ -85,3 +85,7 @@ python -m unittest discover -s tests -v
 
 SIMODE is an independent implementation inspired by the public workflow description of [Modex](https://github.com/N-allpass/modex-mh-agent). Full contest scoring, autonomous literature verification and a desktop workbench remain outside the demonstrated scope. Numerical checks do not establish scientific validity.
 
+
+## Modeling workspace
+
+Run a local interactive regression search and inspect run manifests with [SIMODE Studio](studio.py). See the [workspace guide](references/workspace.md) for installation, frozen contest-component replay, and evidence-linked manuscript drafts. These additions do not establish full autonomous contest performance.

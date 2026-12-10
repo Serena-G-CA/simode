@@ -1,0 +1,43 @@
+"""Local read-only run inspector and model search workspace (Streamlit)."""
+import io
+import csv
+import json
+import streamlit as st
+from scripts.model_search import search
+
+st.set_page_config(page_title="SIMODE Studio",layout="wide")
+st.title("SIMODE Studio")
+st.caption("Local modeling workspace · validation before test · no external model calls")
+mode=st.sidebar.radio("Workspace",["Model search","Inspect manifest"])
+if mode=="Model search":
+    f=st.file_uploader("Numeric CSV",type=["csv"])
+    if f:
+        try:
+            raw=f.getvalue()
+            if len(raw)>5_000_000: raise ValueError("CSV exceeds 5 MB")
+            reader=csv.DictReader(io.StringIO(raw.decode("utf-8-sig")))
+            cols=reader.fieldnames or []
+            if len(cols)<2 or len(set(cols))!=len(cols): raise ValueError("Expected unique column names")
+            rows=list(reader)
+            target=st.selectbox("Target",cols)
+            features=st.multiselect("Predictors",[c for c in cols if c!=target])
+            train=st.number_input("Training rows",min_value=2,value=max(2,int(len(rows)*.6)))
+            val=st.number_input("Validation rows",min_value=2,value=max(2,int(len(rows)*.2)))
+            st.caption("Rows must already be in chronological order; predictors must be available before prediction.")
+            if st.button("Run model search",disabled=not features):
+                result=search([[float(r[c]) for c in features] for r in rows],[float(r[target]) for r in rows],int(train),int(val))
+                st.session_state["result"]=result
+            if "result" in st.session_state:
+                result=st.session_state["result"]
+                st.caption("Most recent completed run; rerun after changing inputs.")
+                a,b=st.columns(2); a.metric("Test MAE",round(result["test_mae"],4)); b.metric("Baseline MAE",round(result["baseline_mae"],4))
+                st.dataframe(result["validation"]); st.line_chart(result["predictions"])
+                st.download_button("Export results",json.dumps(result,indent=2),"results.json","application/json")
+        except (ValueError,TypeError,KeyError,UnicodeError) as exc: st.error(str(exc))
+else:
+    f=st.file_uploader("Run manifest",type=["json"])
+    if f:
+        try:
+            m=json.loads(f.getvalue()); st.warning("Manifest preview only; use pipeline audit to verify artifact checksums.")
+            st.write(m["status"]); st.dataframe([dict(task=k,**v) for k,v in m["tasks"].items()])
+        except (ValueError,TypeError,KeyError) as exc: st.error(str(exc))
