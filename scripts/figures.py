@@ -12,6 +12,11 @@ def prediction_figure(result,destination):
         raise ValueError("Invalid prediction artifact")
     fig=Figure(figsize=(7,3.1),layout="constrained")
     ax=fig.subplots()
+    if "lower" in result and "upper" in result:
+        lo,hi=np.asarray(result["lower"],float),np.asarray(result["upper"],float)
+        if lo.shape!=y.shape or hi.shape!=y.shape or not np.isfinite([lo,hi]).all() or np.any(lo>hi):
+            raise ValueError("Invalid prediction interval")
+        ax.fill_between(np.arange(len(y)),lo,hi,color="#326B87",alpha=.15,label="Prediction interval")
     ax.plot(y,label="Observed",color="#333333",lw=1.5)
     ax.plot(p,label="Selected",color="#326B87",lw=1.4)
     ax.plot(b,label="Baseline",color="#B47F4E",lw=1.1,ls="--")

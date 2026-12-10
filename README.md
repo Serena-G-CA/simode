@@ -114,3 +114,7 @@ The synthetic example connects validation-driven regression and a separate LP wi
 ### Forecasting and publication checks
 
 The pipeline supports `forecast_search`: direct multi-horizon rolling-origin predictions with validation-only lag selection. Manuscripts include vector prediction figures when compatible audited artifacts are available. CI requests a real PDF compilation on Python 3.12. The current contest catalog is [MCM/ICM 2026](benchmarks/contest_manifest.json).
+
+### Adaptive regression
+
+The `adaptive_search` pipeline task adds bounded candidate selection (linear, ridge, polynomial, feature interactions, robust Huber regression and nearest neighbors), train-only missing-value handling, and a separate calibration split. The held-out test is not used for model selection or calibration. IID intervals require exchangeability; chronological intervals are descriptive. See [the configuration guide](references/adaptive.md).
