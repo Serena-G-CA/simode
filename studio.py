@@ -1,4 +1,5 @@
 """Local read-only run inspector and model search workspace (Streamlit)."""
+import hashlib
 import io
 import csv
 import json
@@ -19,14 +20,19 @@ if mode=="Model search":
             cols=reader.fieldnames or []
             if len(cols)<2 or len(set(cols))!=len(cols): raise ValueError("Expected unique column names")
             rows=list(reader)
+            if any(None in r or any(v is None for v in r.values()) for r in rows): raise ValueError("Malformed CSV row")
             target=st.selectbox("Target",cols)
             features=st.multiselect("Predictors",[c for c in cols if c!=target])
             train=st.number_input("Training rows",min_value=2,value=max(2,int(len(rows)*.6)))
             val=st.number_input("Validation rows",min_value=2,value=max(2,int(len(rows)*.2)))
             st.caption("Rows must already be in chronological order; predictors must be available before prediction.")
+            fingerprint=(hashlib.sha256(raw).hexdigest(),target,tuple(features),int(train),int(val))
+            if st.session_state.get("fingerprint")!=fingerprint:
+                st.session_state.pop("result",None)
             if st.button("Run model search",disabled=not features):
                 result=search([[float(r[c]) for c in features] for r in rows],[float(r[target]) for r in rows],int(train),int(val))
                 st.session_state["result"]=result
+                st.session_state["fingerprint"]=fingerprint
             if "result" in st.session_state:
                 result=st.session_state["result"]
                 st.caption("Most recent completed run; rerun after changing inputs.")

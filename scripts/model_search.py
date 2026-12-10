@@ -6,6 +6,8 @@ def search(X,y,train,validation,seed=42):
     X,y=np.asarray(X,dtype=float),np.asarray(y,dtype=float)
     if X.ndim!=2 or y.shape!=(len(X),) or not np.isfinite(X).all() or not np.isfinite(y).all():
         raise ValueError("Expected finite numeric matrix and target")
+    if type(train)!=int or type(validation)!=int:
+        raise ValueError("Integer split sizes required")
     if min(train,validation,len(y)-train-validation)<2 or X.shape[1]<1 or X.shape[1]>100:
         raise ValueError("Invalid split or feature count")
     def fit_predict(a,b,c,kind,alpha):
@@ -22,11 +24,15 @@ def search(X,y,train,validation,seed=42):
     scores=[]
     for kind,alpha in candidates:
         p=fit_predict(X[:train],y[:train],X[train:train+validation],kind,alpha)
-        scores.append(float(np.mean(abs(p-y[train:train+validation]))))
+        score=float(np.mean(abs(p-y[train:train+validation])))
+        if not np.isfinite(score): raise ValueError("Nonfinite validation loss")
+        scores.append(score)
     winner=int(np.argmin(scores)); k,a=candidates[winner]; cut=train+validation
     p=fit_predict(X[:cut],y[:cut],X[cut:],k,a)
     baseline=fit_predict(X[:cut],y[:cut],X[cut:],"mean",0)
     errors=abs(p-y[cut:]); base=abs(baseline-y[cut:])
+    if not np.isfinite(errors).all() or not np.isfinite(base).all():
+        raise ValueError("Nonfinite test loss")
     # Moving-block bootstrap of paired losses, conditional on the frozen fitted models.
     rng=np.random.default_rng(seed); n=len(errors); block=max(1,int(np.sqrt(n)))
     dif=errors-base; means=[]

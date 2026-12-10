@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import re
+from numpy.linalg import LinAlgError
 from pathlib import Path
 from scripts.data_engine import read_csv, evaluate
 from scripts.scenario import analyze
@@ -92,7 +93,7 @@ def run(plan_path, output):
                 # Reject nonfinite or nonserializable results before marking success.
                 json.dumps(result,allow_nan=False)
                 record = {"status":"executed","kind":kind,"result":result}
-            except (ValueError, TypeError, KeyError, OSError, ArithmeticError) as e:
+            except (ValueError, TypeError, KeyError, OSError, ArithmeticError, LinAlgError, IndexError) as e:
                 record = {"status":"blocked","reason":str(e)}
         path = output/(key+".json")
         save(path,record)

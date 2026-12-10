@@ -2,6 +2,8 @@
 import argparse
 import json
 import os
+import time
+from urllib.error import HTTPError, URLError
 from pathlib import Path
 from urllib.request import Request, urlopen
 from scripts.router import dispatch
@@ -21,8 +23,18 @@ class Client:
             response_format={"type":"json_object"}, max_completion_tokens=4000)
         req = Request(self.url, data=json.dumps(payload).encode(),
                       headers={"Authorization":"Bearer "+self.key,"Content-Type":"application/json"})
-        with urlopen(req, timeout=90) as response:
-            raw = json.loads(response.read(2_000_000))
+        for attempt in range(3):
+            try:
+                with urlopen(req, timeout=90) as response:
+                    body = response.read(2_000_001)
+                if len(body)>2_000_000: raise ValueError("Response exceeds size limit")
+                raw=json.loads(body)
+                break
+            except HTTPError as exc:
+                if exc.code not in (408,429,500,502,503,504) or attempt==2: raise
+            except (URLError, TimeoutError):
+                if attempt==2: raise
+            time.sleep(2**attempt)
         choice = raw["choices"][0]
         if choice["finish_reason"] != "stop":
             raise ValueError("Incomplete model response")
@@ -73,8 +85,13 @@ def main():
     p.add_argument("--attempts",type=int,default=3)
     a=p.parse_args()
     clients={r:Client(r) for r in ("builder","math","stats")}
-    result=arena(a.brief.read_text(encoding="utf-8"),clients,a.output,a.attempts)
-    (a.output/"summary.json").write_text(json.dumps(result,indent=2))
+    try:
+        result=arena(a.brief.read_text(encoding="utf-8"),clients,a.output,a.attempts)
+    except (URLError, TimeoutError, ValueError, KeyError, TypeError) as exc:
+        if not a.output.is_dir() or (a.output/"summary.json").exists(): raise
+        result={"status":"blocked","error_type":type(exc).__name__,"note":"Inspect saved intermediate artifacts; automatic resume is not supported."}
+    save_path=a.output/"summary.json"
+    with save_path.open("x",encoding="utf-8") as f: json.dump(result,f,indent=2)
     print(json.dumps(result))
     return 0 if result["status"]=="candidate_reviewed" else 1
 if __name__=="__main__":

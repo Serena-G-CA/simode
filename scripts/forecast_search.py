@@ -7,16 +7,22 @@ def evaluate(values,train,validation,horizons=(1,3,6),lags=(2,4,8)):
     if not horizons or not lags or any(type(v)!=int or v<1 for v in (*horizons,*lags)):
         raise ValueError("Positive integer horizons and lags required")
     if len(set(horizons))!=len(horizons) or len(set(lags))!=len(lags): raise ValueError("Duplicate candidates")
+    if type(train)!=int or type(validation)!=int:
+        raise ValueError("Integer split sizes required")
     if train<2*max(lags)+2 or validation<max(horizons)+1 or len(y)-train-validation<max(horizons)+1:
         raise ValueError("Insufficient observations for frozen splits")
     def predict(history,h,lag):
         if lag==0: return float(history[-1])
         # Direct h-step model: every training target precedes the forecast origin.
+        if len(history)<2*lag+h:
+            return float(history[-1])
         w=np.lib.stride_tricks.sliding_window_view(history,lag+h)
         X=np.column_stack((np.ones(len(w)),w[:,:lag]))
         if len(w)<lag+1: return float(history[-1])
         coef=np.linalg.lstsq(X,w[:,-1],rcond=None)[0]
-        return float(np.r_[1,history[-lag:]]@coef)
+        prediction=float(np.r_[1,history[-lag:]]@coef)
+        if not np.isfinite(prediction): raise ValueError("Nonfinite forecast")
+        return prediction
     cut=train+validation; results={}
     for h in horizons:
         def predictions(start,end,lag):

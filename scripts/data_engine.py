@@ -16,6 +16,8 @@ def read_csv(path, target, features):
         if not set([target]+features).issubset(reader.fieldnames):
             raise ValueError("Unknown columns")
         rows = list(reader)
+        if any(None in r or any(v is None for v in r.values()) for r in rows):
+            raise ValueError("Malformed CSV row")
     def value(s):
         if s is None or not s.strip():
             return np.nan
@@ -103,9 +105,12 @@ def main():
     ap.add_argument("--mode",choices=["chronological","iid"],default="chronological")
     ap.add_argument("--seed",type=int,default=42)
     a=ap.parse_args()
+    before=hashlib.sha256(a.csv.read_bytes()).hexdigest()
     X,y=read_csv(a.csv,a.target,a.features)
+    if hashlib.sha256(a.csv.read_bytes()).hexdigest()!=before:
+        raise ValueError("Input changed during read")
     r=evaluate(X,y,a.mode,a.seed)
-    r.update(input_sha256=hashlib.sha256(a.csv.read_bytes()).hexdigest(),target=a.target,features=a.features)
+    r.update(input_sha256=before,target=a.target,features=a.features)
     a.output.mkdir(parents=True,exist_ok=False)
     (a.output/"metrics.json").write_text(json.dumps(r,indent=2,allow_nan=False),encoding="utf-8")
     with (a.output/"predictions.csv").open("w",newline="") as f:
