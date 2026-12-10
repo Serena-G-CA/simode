@@ -1,12 +1,22 @@
 import unittest
 import numpy as np
-from scripts.adaptive import search
+from scripts.adaptive import search,calibrated_results
 
 class AdaptiveTests(unittest.TestCase):
     def setUp(self):
         rng=np.random.default_rng(7)
         self.x=rng.normal(size=(200,2))
         self.y=3*self.x[:,0]*self.x[:,1]+.1*rng.normal(size=200)
+    def test_shared_interval(self):
+        r=calibrated_results(np.array([0.,0.,0.]),np.array([1.,2.,3.]),
+                             np.array([5.,6.]),np.array([4.,8.]),np.array([4.,4.]),.5)
+        self.assertEqual(r["interval_radius"],2.)
+        self.assertEqual(r["test_mae"],1.5)
+        self.assertEqual(r["baseline_mae"],2.)
+        self.assertEqual(r["observed_coverage"],1.)
+        self.assertEqual(r["lower"],[3.,4.])
+        self.assertEqual(r["upper"],[7.,8.])
+
     def test_interaction_and_interval(self):
         r=search(self.x,self.y,100,30,30)
         self.assertEqual(r["selected"],"interaction")

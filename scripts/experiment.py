@@ -4,7 +4,7 @@ import json
 import math
 from pathlib import Path
 import numpy as np
-from scripts.adaptive import _predict
+from scripts.adaptive import _predict, calibrated_results
 from scripts.data_engine import read_checked
 
 GRID = (
@@ -75,18 +75,11 @@ def experiment(X,y,train,validation,calibration,budget=8,coverage=.9,proposer=No
         history.append(record)
     # Freeze before accessing any calibration or test labels. No fallback based on test.
     pc=predict(cut,slice(cut,end),*best)
-    residuals=abs(pc-y[cut:end])
-    radius=float(np.sort(residuals)[math.ceil((calibration+1)*coverage)-1])
     p=predict(cut,slice(end,None),*best)
     baseline=predict(cut,slice(end,None),"mean",0)
-    lo,hi=p-radius,p+radius
     actual=y[end:]
-    if not np.isfinite(np.r_[radius,lo,hi]).all(): raise ValueError("Nonfinite intervals")
     return dict(selected=best[0],parameter=best[1],validation_mae=best_score,
-        baseline_validation_mae=mean,test_mae=score(p,actual),baseline_mae=score(baseline,actual),
-        predictions=p.tolist(),actual=actual.tolist(),baseline_predictions=baseline.tolist(),
-        lower=lo.tolist(),upper=hi.tolist(),interval_radius=radius,nominal_coverage=coverage,
-        observed_coverage=float(np.mean((lo<=actual)&(actual<=hi))),
+        baseline_validation_mae=mean,**calibrated_results(pc,y[cut:end],p,actual,baseline,coverage),
         attempts=history,attempt_budget=budget,evaluated_candidates=sum(r["status"]=="evaluated" for r in history),
         split=[train,validation,calibration,len(actual)],proposal_source="external" if proposer else "fixed_grid",
         scope="Chronological experiment; residual intervals are descriptive. No guarantee of future coverage.")
