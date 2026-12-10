@@ -169,3 +169,7 @@ python -m benchmarks.tree_sunspots
 The independent scorer evaluates 55 rolling one-step forecasts (1954–2008). No test outcomes guide model selection. This is not an external agent leaderboard.
 
 The default compositional search now seeds a linear path and balances expansion across promising nodes. The original sunspot benchmark uses the frozen legacy search policy; it is not a fresh held-out test of the updated policy. Studio exposes the method library and compositional model search, including evaluation budgets, ancestry and validation loss. See [compositional modeling](references/compositional.md).
+
+## Generated-code experiments
+
+The optional [Docker code loop](references/code_execution.md) allows a configured builder to propose and repair regression source, with a fixed attempt budget, host-side validation scoring and one frozen test evaluation. Execution requires a trusted local Docker image; no host-code fallback or external model performance claim. Use the typed solvers for routine modeling.

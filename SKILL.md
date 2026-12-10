@@ -35,3 +35,5 @@ For nonlinear objectives and constraints, use the typed polynomial specification
 For the official MCM 2026 C data, use `python -m benchmarks.fan_share_replay INPUT.csv --output RESULTS.json` or pipeline kind `fan_dataset` with a plan-relative CSV. Distinguish conditional elimination consistency from held-out prediction and identification intervals from statistical confidence intervals.
 
 Retrieve candidate method cards with `python -m scripts.modeling_library "PROBLEM SUMMARY"`; verify prerequisites against the source. Use `experiment_tree` for bounded feature composition and validation-guided branching. Keep answer keys outside the agent workspace and score predictions with `benchmarks.heldout`. See references/compositional.md. Guidance-only cards need independently implemented and reviewed methods.
+
+For unsupported numeric regression methods, the optional Docker code loop in references/code_execution.md can propose and repair source. Require explicit user consent, a trusted disposable execution environment, and frozen data splits. Never execute generated code on the host. Inspect source and test protocol before citing results.
