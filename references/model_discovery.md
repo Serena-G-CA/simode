@@ -24,7 +24,7 @@ Public problem JSON:
  "inputs":["successes","trials","capacity"]}
 ```
 
-A candidate is a JSON object with a `tasks` list. Each task has an exact required `id` and `source`, a `kind`, solver `spec`, nonempty `rationale` and an `assumptions` list. Graph task order is topological. The current supported kinds are named LP, MILP, positive-definite quadratic optimization, beta-binomial and TOPSIS. For these solver specifications see the existing execution/runtime guides.
+A candidate is a JSON object with a `tasks` list. Each task has an exact required `id` and `source`, a `kind`, solver `spec`, nonempty `rationale` and an `assumptions` list. Graph task order is topological. The supported kinds include named LP, MILP, positive-definite quadratic optimization, beta-binomial, TOPSIS, bounded polynomial nonlinear optimization, linear ODE, finite-scenario robust LP and polynomial ODE. See [scientific models](scientific_models.md) for the new typed contracts. For these solver specifications see the existing execution/runtime guides.
 
 Within a spec, `{"$input":"capacity"}` resolves a scenario input and `{"$ref":["estimate","mean"]}` resolves the previous checked solver result. Paths can include integer list indexes. References to later tasks, missing fields or unchecked tasks fail; there is no expression evaluation or generated-code execution.
 
@@ -51,4 +51,4 @@ The loop archives the frozen protocol, each candidate and validation outcome, se
 
 The bundled unit fixture models a posterior estimate feeding a downstream LP. It is synthetic, not a real contest result. The proposer can overfit aggregate validation feedback, and a finite held-out scenario set cannot prove model validity. The problem contract and external checks need independent domain expertise. Hashes detect changes relative to a trusted reference; they do not make a writable directory tamper-proof. Semantic source fidelity and scientific assumptions remain subject to review.
 
-The initial implementation does not import or execute the official MM-Bench or TB-MathModel runner, does not solve arbitrary nonlinear/ODE graphs, and does not implement automatic paper drafting or external knowledge retrieval. Run official external benchmarks in a separate environment with their original verifiers and report results, budgets and model versions separately. Do not substitute this component fixture for those evaluations.
+The initial implementation does not import or execute the official MM-Bench or TB-MathModel runner, does not solve arbitrary nonlinear/ODE graphs outside the supported structured schemas, and does not implement automatic paper drafting or external knowledge retrieval. Run official external benchmarks in a separate environment with their original verifiers and report results, budgets and model versions separately. Do not substitute this component fixture for those evaluations.

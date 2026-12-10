@@ -12,7 +12,7 @@ ROWS = [
     ("optimization","Mixed-integer programming","integer scheduling facility routing binary assignment","Explicit discrete variables and bounds","Feasibility, integrality, solver gap","solver:milp"),
     ("optimization","Quadratic programming","quadratic convex portfolio risk least squares","Positive definite objective for the registered solver","Stationarity and convexity","solver:quadratic"),
     ("optimization","Nonlinear programming","nonlinear polynomial constrained design","Finite bounds and differentiable polynomial expressions","Residuals and multistart; no global certificate","nonlinear"),
-    ("optimization","Robust optimization","uncertain demand robust worst case capacity","Justified uncertainty set","Stress scenarios and worst-case feasibility",None),
+    ("optimization","Robust optimization","uncertain demand robust worst case capacity","Justified finite scenario set and shared decisions","All scenarios feasible; primal/dual certificate and nominal cost", "solver:robust_lp"),
     ("optimization","Multiobjective optimization","pareto tradeoff emissions cost multiobjective","Comparable objectives and explicit tradeoffs","Nondominance and sensitivity",None),
     ("statistics","Ordinary least squares","regression continuous response linear prediction","Identifiable design and available predictors","Held-out error and residual diagnostics","solver:ols"),
     ("statistics","Ridge regression","regression multicollinearity shrinkage prediction","Numeric predictors; scaling fit on training data","Validation-only penalty selection","adaptive_search"),
@@ -28,7 +28,7 @@ ROWS = [
     ("forecasting","State-space modeling","time series latent state kalman tracking","Specified transition and observation models","Innovation diagnostics and forecast calibration",None),
     ("dynamics","Linear differential equations","ode dynamics continuous state differential","Linear time-invariant dynamics and initial state","Matrix exponential comparison","solver:linear_ode"),
     ("dynamics","Battery charge balance","battery smartphone energy discharge power charge","Load, capacity, efficiency and units","Energy conservation and parameter sensitivity","battery"),
-    ("dynamics","Compartment models","epidemic population compartment sir flows","Nonnegative states and justified transition rates","Mass balance and parameter identifiability",None),
+    ("dynamics","Compartment models","epidemic population compartment sir flows nonlinear ode dynamics logistic conservation","Autonomous polynomial transitions, justified initial states; nonnegative compartments","Tolerance refinement, sampled mass balance and separate parameter identifiability review","solver:polynomial_ode"),
     ("simulation","Monte Carlo integration","random simulation monte carlo pi sampling","Specified sampling distribution","Sampling error and seed reproducibility","solver:monte_carlo_pi"),
     ("simulation","Discrete-event simulation","queue event logistics arrivals service","Event process and resource constraints","Extreme-case tests and repeated seeds",None),
     ("decision","TOPSIS","ranking multicriteria decision weights alternatives","Explicit benefit/cost directions and weights","Rank stability under weight perturbations","decision"),
@@ -40,12 +40,19 @@ ROWS = [
     ("logistics","Lunar transport scenarios","moon lunar elevator rocket transport emissions deadline","Assumed throughput, costs and disruption rates","Capacity and deadline feasibility","lunar"),
 ]
 
+ALIASES = {"鲁棒优化":"robust optimization uncertain", "最坏情况":"worst case", "不确定性":"uncertain",
+           "微分方程":"ode dynamics", "传染病":"epidemic compartment", "种群":"population",
+           "非线性":"nonlinear", "守恒":"conservation", "预测":"forecast", "时间序列":"time series",
+           "资源分配":"allocation capacity", "整数规划":"integer scheduling", "网络流":"network flow",
+           "灵敏度":"sensitivity", "回归":"regression", "贝叶斯":"bayesian", "仿真":"simulation"}
+
 def retrieve(brief, limit=6):
     if not isinstance(brief, str) or not brief.strip() or len(brief)>100000:
         raise ValueError("Expected nonempty brief of at most 100000 characters")
     if type(limit) is not int or not 1<=limit<=len(ROWS):
         raise ValueError("Invalid retrieval limit")
-    query=set(re.findall(r"[a-z0-9]+",brief.lower()))
+    expanded = brief + " " + " ".join(v for k,v in ALIASES.items() if k in brief)
+    query=set(re.findall(r"[a-z0-9]+",expanded.lower()))
     results=[]
     for domain,name,tags,requires,check,implementation in ROWS:
         words=set(re.findall(r"[a-z0-9]+",name.lower()+" "+tags))
