@@ -173,3 +173,7 @@ The default compositional search now seeds a linear path and balances expansion 
 ## Generated-code experiments
 
 The optional [Docker code loop](references/code_execution.md) allows a configured builder to propose and repair regression source, with a fixed attempt budget, host-side validation scoring and one frozen test evaluation. Execution requires a trusted local Docker image; no host-code fallback or external model performance claim. Use the typed solvers for routine modeling.
+
+### Season-held-out elimination prediction (2026 C)
+
+The [predictive replay](references/stars_prediction.md) fits conditional elimination probabilities, chooses regularization on development seasons, and freezes held-out evaluation. It complements the retrospective fan-share identification module. A manual workflow downloads the official CSV and archives the numerical results; no real-data scores are claimed before successful execution.
